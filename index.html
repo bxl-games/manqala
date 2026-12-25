@@ -470,18 +470,16 @@ function setExtras(v){
 function esc(t){ return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 var flt = ld('oware-filter', null);
 if(!flt || typeof flt !== 'object') flt = {type: 'all', opp: '', fav: false};
-function gameDate(t, short){
+function gameDate(t){
   var o = {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'};
-  if(short && new Date(t).getFullYear() === new Date().getFullYear()) delete o.year;
   return new Date(t).toLocaleString(({en: 'en-GB', fr: 'fr-BE', nl: 'nl-BE', ar: 'ar-u-nu-latn', fa: 'fa-AF-u-ca-gregory-nu-latn'})[LANG], o);
 }
 function gameLabel(g){
-  var star = g.fav ? '★ ' : '', one = flt.type !== 'all' && flt.opp, w, res;
-  if(g.mode === 'pvp') return star + (one ? gameDate(g.id, true) + ' \u2013 ' : '[PvP] ') + g.players[0] + ' vs ' + g.players[1] + ' (' + g.result.player1 + '-' + g.result.player2 + ')' + (one ? '' : ' \u2013 ' + gameDate(g.id));
+  var star = g.fav ? '★ ' : '', w, res;
+  if(g.mode === 'pvp') return star + '[PvP] ' + g.players[0] + ' vs ' + g.players[1] + ' (' + g.result.player1 + '-' + g.result.player2 + ')' + ' \u2013 ' + gameDate(g.id);
   w = g.result.human > g.result.computer ? 1 : (g.result.human < g.result.computer ? -1 : 0);
   res = w > 0 ? 'gewonnen' : (w < 0 ? 'verloren' : 'gelijk');
   star += w > 0 ? '✔ ' : (w < 0 ? '✘ ' : '= ');
-  if(one) return star + gameDate(g.id, true) + ' \u2013 ' + g.result.human + '-' + g.result.computer;
   return star + g.opponent + ' (Niv. ' + g.level + ') \u2013 ' + gameDate(g.id) + ' – ' + res;
 }
 function typeMatch(g){ return flt.type === 'all' || (flt.type === 'pvp') === (g.mode === 'pvp'); }
