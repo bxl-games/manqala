@@ -156,6 +156,18 @@ main[dir=rtl] .opwrap{flex-direction:row-reverse}
 .bltab i.played{background:var(--s2)}
 .bltab i.better{background:var(--accent)}
 :root.classic .bltab i.better{background:#8ff0e0}
+#gpick button{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;font:inherit;text-align:start;background:var(--card);color:var(--ink);border:0;cursor:pointer}
+#gpick #gbtn{border:1px solid var(--line);border-radius:12px}
+#gbtn::after{content:"▾";margin-inline-start:auto}
+#glist{max-height:50vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-top:4px;background:var(--card)}
+#glist[hidden]{display:none}
+#glist button+button{border-top:1px solid var(--line)}
+#glist button[aria-current="true"]{font-weight:700}
+#gpick button.won{background:#d6f2d6;color:#16202a}
+#gpick button.lost{background:#fbdada;color:#16202a}
+.ghead{padding:6px 12px;font-size:.8rem;font-weight:700;opacity:.7}
+.gstar{color:#ffd400;font-size:1.3em;line-height:1;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
+#fav .gstar{margin-inline-end:6px;vertical-align:-1px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e9edf2" media="(prefers-color-scheme: light)">
@@ -231,8 +243,9 @@ main[dir=rtl] .opwrap{flex-direction:row-reverse}
   <div class="rules">
     <div class="row"><label><span>Toon partijen</span><select id="ftype"><option value="all">Alle partijen</option><option value="pc">Tegen computer</option><option value="pvp">Tussen spelers</option></select></label><label><span>Tegenstander kiezen</span><select id="fopp" disabled><option value="">Alle tegenstanders</option></select></label></div>
     <div class="tg"><label class="chk"><input type="checkbox" id="ffav"> Alleen ★ favorieten</label></div>
-    <select id="gsel" style="width:100%" aria-label="Choose a game"></select>
-    <button class="btn" id="ana" style="width:100%;margin:6px 0">Analyseer geselecteerde partij</button>
+    <div id="gpick"><button type="button" id="gbtn" aria-expanded="false" aria-controls="glist"></button><div id="glist" hidden></div></div>
+    <select id="gsel" hidden aria-label="Choose a game"></select>
+    <button class="btn" id="ana" style="width:100%;margin:12px 0 6px">Analyseer geselecteerde partij</button>
     <div class="row" style="flex-wrap:nowrap;align-items:stretch;margin:6px 0"><button class="btn" id="fav" style="min-width:0;align-self:stretch"></button><button class="btn" id="del" style="min-width:0;align-self:stretch;background:#d9453d"></button></div>
     <div id="asum" aria-live="polite"></div>
     <div id="anav" hidden>
@@ -493,22 +506,47 @@ function logUp(){
     fillOpp();
     list = games.filter(function(g){ return typeMatch(g) && (!flt.fav || g.fav) && (flt.type === 'all' || !flt.opp || (g.mode === 'pvp' ? g.players.indexOf(flt.opp) >= 0 : g.opponent === flt.opp)); }).sort(function(x, y){ return y.id - x.id; });
     sel.textContent = '';
+    var box = document.getElementById('glist'); box.textContent = '';
     sel.add(new Option(list.length ? 'Overzicht van gespeelde partijen' : (games.length ? 'Geen partijen met deze filters' : 'Overzicht van gespeelde partijen (nog geen)'), ''));
+    gameRow(box, sel.options[0].textContent, '', null);
     list.forEach(function(g){
       var name = g.id >= today ? 'Vandaag' : (g.id >= today - 6 * 864e5 ? 'Afgelopen 7 dagen' : 'Ouder dan 7 dagen');
-      if(name !== last){ group = document.createElement('optgroup'); group.label = tr(name); sel.appendChild(group); last = name; }
+      if(name !== last){ group = document.createElement('optgroup'); group.label = tr(name); sel.appendChild(group); box.appendChild(Object.assign(document.createElement('div'), {className: 'ghead', textContent: name})); last = name; }
       group.appendChild(new Option(gameLabel(g), g.id));
+      gameRow(box, gameLabel(g).replace(/^★ /, ''), String(g.id), g);
     });
     lastKey = key;
     sel.value = v; if(sel.selectedIndex < 0) sel.value = '';
   }
+  syncPick();
   showLog();
+}
+function gameRow(box, text, id, g){
+  var b = document.createElement('button'); b.type = 'button'; b.dataset.id = id;
+  if(g && g.mode !== 'pvp' && g.result.human !== g.result.computer) b.className = g.result.human > g.result.computer ? 'won' : 'lost';
+  if(g && g.fav) b.appendChild(Object.assign(document.createElement('span'), {className: 'gstar', textContent: '★'}));
+  b.appendChild(document.createElement('span')).textContent = text;
+  box.appendChild(b);
+}
+function syncPick(){
+  var v = document.getElementById('gsel').value, btn = document.getElementById('gbtn');
+  document.querySelectorAll('#glist button').forEach(function(b){
+    var on = b.dataset.id === v;
+    b.setAttribute('aria-current', on);
+    if(on){ btn.className = b.className; btn.textContent = ''; b.childNodes.forEach(function(c){ btn.appendChild(c.cloneNode(true)); }); }
+  });
+}
+function openPick(open){
+  document.getElementById('glist').hidden = !open;
+  document.getElementById('gbtn').setAttribute('aria-expanded', open);
 }
 function showLog(){
   var v = document.getElementById('gsel').value, one = games.filter(function(g){ return String(g.id) === v; })[0];
   document.getElementById('json').value = one ? JSON.stringify(one) : '';
   var db = document.getElementById('del'); db.disabled = !one; db.textContent = 'Verwijder geselecteerde partij'; delArm = false;
-  var fb = document.getElementById('fav'); fb.disabled = !one; fb.textContent = one && one.fav ? '★ Favoriet (klik om te verwijderen)' : '☆ Markeer als favoriet';
+  var fb = document.getElementById('fav'); fb.disabled = !one; fb.textContent = '';
+  fb.appendChild(Object.assign(document.createElement('span'), {className: 'gstar', textContent: '★'}));
+  fb.appendChild(document.createElement('span')).textContent = one && one.fav ? 'Favoriet (klik om te verwijderen)' : 'Markeer als favoriet';
 }
 var boardEl = document.getElementById('board'), statusEl = document.getElementById('status'), pitEls = [];
 var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
@@ -582,8 +620,10 @@ function aiDepth(l, n){
   if(T) for(q = 0; q < T.length; q++) if(n < T[q][0]) d = T[q][1];
   return d;
 }
+var AWA_CHANCE = [0, 0.35, 0.20, 0.10]; /* chance of the weaker move when it is 1, 2 or 3 win-percentage points behind the best */
 function explorePick(g, cb){
-  /* Awa: plays the pit with the highest Explore win percentage (at most 100 simulated games per pit) */
+  /* Awa: plays the pit with the highest Explore win percentage (at most 100 simulated games per pit),
+     but now and then takes one that is only slightly worse */
   var moves = legal(b, 1), est = {}, tm = [], start = b.every(function(x){ return x === 4; }) && !sc[0] && !sc[1], st = {b: b.slice(), sc: sc.slice(), s: start ? -1 : 1}, job, tv, r, s2, res;
   if(moves.length === 1) return cb(moves[0]);
   moves.forEach(function(m){
@@ -596,6 +636,9 @@ function explorePick(g, cb){
     var best = -1, pool = [];
     moves.forEach(function(m){ if(est[m] > best) best = est[m]; });
     moves.forEach(function(m){ if(est[m] === best) pool.push(m); });
+    /* never when a win is certain (100%), and never a move without any winning chance */
+    var draw = Math.random(), near = moves.filter(function(m){ return est[m] < best && est[m] > 0 && draw < (AWA_CHANCE[Math.ceil(best - est[m])] || 0); });
+    if(best < 100 && near.length) pool = near;
     cb(pool[Math.floor(Math.random() * pool.length)]);
   }
   if(tm.length){
@@ -1871,6 +1914,8 @@ DICT = DICT.concat([['% winstratio)', '% win ratio)', '% de victoires)', '% نس
 DICTFA1 = DICTFA1.concat([['% winstratio)', '% نسبت برد)']]);
 DICT = DICT.concat(`Toon partijen|Show games|Afficher|عرض المباريات|#\nAlle partijen|All games|Toutes les parties|كل المباريات|#\nTegen computer|Against computer|Contre l’ordinateur|ضد الحاسوب|#\nTussen spelers|Player vs Player|Joueur contre joueur|لاعب ضد لاعب|#\nTegenstander kiezen|Opponent|Adversaire|الخصم|#\nAlle tegenstanders|All opponents|Tous les adversaires|كل الخصوم|#\nAlleen ★ favorieten|★ Favourites only|★ Favoris uniquement|★ المفضلة فقط|#\nVandaag|Today|Aujourd’hui|اليوم|#\nAfgelopen 7 dagen|Last 7 days|7 derniers jours|آخر 7 أيام|#\nOuder dan 7 dagen|Older|Plus anciennes|أقدم|#\nGeen partijen met deze filters|No games match these filters|Aucune partie avec ces filtres|لا توجد مباريات بهذه المرشحات|#`.split('\n').map(function(r){ return r.split('|'); }));
 DICTFA1 = DICTFA1.concat(`Toon partijen|نمایش بازی‌ها|#\nAlle partijen|همه بازی‌ها|#\nTegen computer|در برابر کمپیوتر|#\nTussen spelers|بازیکن در برابر بازیکن|#\nTegenstander kiezen|حریف|#\nAlle tegenstanders|همه حریفان|#\nAlleen ★ favorieten|فقط ★ دلخواه‌ها|#\nVandaag|امروز|#\nAfgelopen 7 dagen|۷ روز گذشته|#\nOuder dan 7 dagen|قدیمی‌تر|#\nGeen partijen met deze filters|هیچ بازی با این فیلترها نیست|#`.split('\n').map(function(r){ return r.split('|'); }));
+DICT = DICT.concat([['Markeer als favoriet', 'Mark as favourite', 'Marquer comme favori', 'تعيين كمفضلة'], ['Favoriet (klik om te verwijderen)', 'Favourite (click to remove)', 'Favori (cliquez pour retirer)', 'مفضلة (انقر للإزالة)']]);
+DICTFA1 = DICTFA1.concat([['Markeer als favoriet', 'نشان‌کردن به‌عنوان مورد علاقه'], ['Favoriet (klik om te verwijderen)', 'مورد علاقه (برای حذف کلیک کنید)']]);
 function buildTr(){
   var ix = {en: 1, fr: 2, ar: 3}[LANG], keys;
   if(LANG === 'fa'){
@@ -1924,6 +1969,14 @@ new MutationObserver(function(ms){
 document.getElementById('lang').addEventListener('change', function(){ setLang(this.value); });
 setLang(LANG);
 document.getElementById('gsel').addEventListener('change', showLog);
+document.getElementById('gbtn').addEventListener('click', function(){ openPick(document.getElementById('glist').hidden); });
+document.getElementById('glist').addEventListener('click', function(e){
+  var b = e.target.closest('button'), sel = document.getElementById('gsel');
+  if(!b) return;
+  sel.value = b.dataset.id; syncPick(); openPick(false); sel.dispatchEvent(new Event('change'));
+});
+document.addEventListener('click', function(e){ if(!e.target.closest('#gpick')) openPick(false); });
+document.getElementById('gpick').addEventListener('keydown', function(e){ if(e.key === 'Escape'){ openPick(false); document.getElementById('gbtn').focus(); } });
 ['ftype', 'fopp', 'ffav'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){
   if(id === 'ftype'){ flt.type = this.value; flt.opp = ''; } else if(id === 'fopp') flt.opp = this.value; else flt.fav = this.checked;
   sv('oware-filter', flt); logUp();
