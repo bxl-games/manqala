@@ -168,6 +168,17 @@ main[dir=rtl] .opwrap{flex-direction:row-reverse}
 .ghead{padding:6px 12px;font-size:.8rem;font-weight:700;opacity:.7}
 .gstar{color:#ffd400;font-size:1.3em;line-height:1;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
 #fav .gstar{margin-inline-end:6px;vertical-align:-1px}
+#modes .btn{flex:1;min-width:0}
+#modes .btn.off{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.tour>:not(#modes):not(#tour):not(.tg){display:none!important}
+#tour{display:flex;flex-direction:column;gap:8px}
+#tour:empty{display:none}
+#tour input{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;margin-top:4px}
+#tour h3,#tour h4{margin:6px 0 0}
+.tm{display:flex;justify-content:space-between;gap:8px;padding:2px 4px}
+.tm span{flex:1}
+.tm span:last-child{text-align:end}
+#tour .bltab td:first-child{text-align:start}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e9edf2" media="(prefers-color-scheme: light)">
@@ -411,7 +422,7 @@ function setWho(){ document.getElementById('maxim').textContent = MX[lvl]; docum
 function campUp(){
   var on = camp.done >= 1, complete = beaten.indexOf(15) >= 0, q = function(id){ return document.getElementById(id); };
   q('campbox').style.display = (on && campMode()) ? '' : 'none';
-  q('campsw').style.display = on ? '' : 'none';
+  q('campsw').style.display = 'none';
   q('campon').checked = campMode();
   q('cdone').textContent = camp.done;
   q('crec').textContent = camp.record === null ? '–' : camp.record;
@@ -422,6 +433,7 @@ function campUp(){
   q('crst').style.display = (on && campMode() && !complete) ? '' : 'none';
   closeRst();
   q('rnote').textContent = campMode() ? 'Versla een tegenstander om de buren in het rooster vrij te spelen.' : 'Campagnemodus staat uit: alle tegenstanders zijn vrij om tegen te oefenen. Er worden geen sterren uitgedeeld.';
+  modeUp();
 }
 document.getElementById('campon').addEventListener('change', function(e){
   if(cur && !over){ e.target.checked = campMode(); return; }
@@ -476,11 +488,10 @@ function gameDate(t){
 }
 function gameLabel(g){
   var star = g.fav ? '★ ' : '', w, res;
-  if(g.mode === 'pvp') return star + '[PvP] ' + g.players[0] + ' vs ' + g.players[1] + ' (' + g.result.player1 + '-' + g.result.player2 + ')' + ' \u2013 ' + gameDate(g.id);
+  if(g.mode === 'pvp') return star + '[PvP] ' + g.players[0] + ' vs ' + g.players[1] + ' \u2013 ' + gameDate(g.id) + ' (' + g.result.player1 + '-' + g.result.player2 + ')';
   w = g.result.human > g.result.computer ? 1 : (g.result.human < g.result.computer ? -1 : 0);
   res = w > 0 ? 'gewonnen' : (w < 0 ? 'verloren' : 'gelijk');
-  star += w > 0 ? '✔ ' : (w < 0 ? '✘ ' : '= ');
-  return star + g.opponent + ' (Niv. ' + g.level + ') \u2013 ' + gameDate(g.id) + ' – ' + res;
+  return star + g.opponent + ' (Niv. ' + g.level + ') \u2013 ' + gameDate(g.id) + ' – ' + res + ' (' + g.result.human + '-' + g.result.computer + ')';
 }
 function typeMatch(g){ return flt.type === 'all' || (flt.type === 'pvp') === (g.mode === 'pvp'); }
 function fillOpp(){
@@ -824,6 +835,7 @@ function endGame(why){
   games.push(cur);
   while(games.length > 100){ var di = games.findIndex(function(x){ return !x.fav; }); games.splice(di < 0 ? 0 : di, 1); }
   sv('oware-games', games);
+  if(cur.tour) tourResult(m, a);
   if(campMode() && beaten.indexOf(15) < 0){ camp.games++; if(m > a) camp.wins++; }
   if(campMode() && m > a && beaten.indexOf(lvl) < 0){
     var before = P.map(function(q, i){ return isOpen(i); });
@@ -1914,6 +1926,8 @@ DICT = DICT.concat(`Toon partijen|Show games|Afficher|عرض المباريات|
 DICTFA1 = DICTFA1.concat(`Toon partijen|نمایش بازی‌ها|#\nAlle partijen|همه بازی‌ها|#\nTegen computer|در برابر کمپیوتر|#\nTussen spelers|بازیکن در برابر بازیکن|#\nTegenstander kiezen|حریف|#\nAlle tegenstanders|همه حریفان|#\nAlleen ★ favorieten|فقط ★ دلخواه‌ها|#\nVandaag|امروز|#\nAfgelopen 7 dagen|۷ روز گذشته|#\nOuder dan 7 dagen|قدیمی‌تر|#\nGeen partijen met deze filters|هیچ بازی با این فیلترها نیست|#`.split('\n').map(function(r){ return r.split('|'); }));
 DICT = DICT.concat([['Markeer als favoriet', 'Mark as favourite', 'Marquer comme favori', 'تعيين كمفضلة'], ['Favoriet (klik om te verwijderen)', 'Favourite (click to remove)', 'Favori (cliquez pour retirer)', 'مفضلة (انقر للإزالة)']]);
 DICTFA1 = DICTFA1.concat([['Markeer als favoriet', 'نشان‌کردن به‌عنوان مورد علاقه'], ['Favoriet (klik om te verwijderen)', 'مورد علاقه (برای حذف کلیک کنید)']]);
+DICT = DICT.concat([["Campagne", "Campaign", "Campagne", "الحملة"], ["Vrij spelen", "Free Play", "Jeu libre", "لعب حر"], ["Toernooi", "Tournament", "Tournoi", "البطولة"], ["Jouw naam in het toernooi", "Your name in the tournament", "Votre nom dans le tournoi", "اسمك في البطولة"], ["Toernooi starten", "Start tournament", "Lancer le tournoi", "ابدأ البطولة"], ["Vul eerst je naam in.", "Enter your name first.", "Saisissez d’abord votre nom.", "أدخل اسمك أولاً."], ["Deze naam is al van een bot. Kies een andere.", "A bot already has this name. Choose another.", "Ce nom est déjà celui d’un bot. Choisissez-en un autre.", "هذا الاسم لأحد الروبوتات. اختر اسمًا آخر."], ["Kampioen:", "Champion:", "Champion :", "البطل:"], ["Groepsronde 1", "Group round 1", "Phase de groupes, tour 1", "دور المجموعات 1"], ["Groepsronde 2", "Group round 2", "Phase de groupes, tour 2", "دور المجموعات 2"], ["Groepsronde 3", "Group round 3", "Phase de groupes, tour 3", "دور المجموعات 3"], ["Kwartfinales", "Quarter-finals", "Quarts de finale", "ربع النهائي"], ["Halve finales", "Semi-finals", "Demi-finales", "نصف النهائي"], ["Grote finale", "Final", "Finale", "النهائي"], ["Bots spelen:", "Bots are playing:", "Les bots jouent :", "الروبوتات تلعب:"], ["Wedstrijd opgeven (verlies)", "Forfeit match (loss)", "Abandonner le match (défaite)", "الانسحاب من المباراة (خسارة)"], ["Speel mijn wedstrijd", "Play my match", "Jouer mon match", "العب مباراتي"], ["Speel deze ronde", "Play this round", "Jouer ce tour", "العب هذا الدور"], ["Groep", "Group", "Groupe", "المجموعة"], ["Ptn", "Pts", "Pts", "نقاط"], ["Alle uitslagen", "All results", "Tous les résultats", "كل النتائج"], ["Nieuw toernooi", "New tournament", "Nouveau tournoi", "بطولة جديدة"], ["Toernooi stoppen", "Stop tournament", "Arrêter le tournoi", "إيقاف البطولة"], ["Tik nogmaals om te bevestigen", "Tap again to confirm", "Touchez à nouveau pour confirmer", "المس مرة أخرى للتأكيد"], ["Eerdere winnaars", "Previous winners", "Anciens vainqueurs", "الفائزون السابقون"], ["Nog geen.", "None yet.", "Aucun pour l’instant.", "لا أحد بعد."]]);
+DICTFA1 = DICTFA1.concat([["Campagne", "کمپین"], ["Vrij spelen", "بازی آزاد"], ["Toernooi", "تورنمنت"], ["Jouw naam in het toernooi", "نام شما در تورنمنت"], ["Toernooi starten", "شروع تورنمنت"], ["Vul eerst je naam in.", "اول نام خود را بنویسید."], ["Deze naam is al van een bot. Kies een andere.", "این نام از یک ربات است. نام دیگری انتخاب کنید."], ["Kampioen:", "قهرمان:"], ["Groepsronde 1", "دور گروهی ۱"], ["Groepsronde 2", "دور گروهی ۲"], ["Groepsronde 3", "دور گروهی ۳"], ["Kwartfinales", "یک‌چهارم نهایی"], ["Halve finales", "نیمه‌نهایی"], ["Grote finale", "فینال"], ["Bots spelen:", "ربات‌ها بازی می‌کنند:"], ["Wedstrijd opgeven (verlies)", "واگذاری بازی (باخت)"], ["Speel mijn wedstrijd", "بازی من"], ["Speel deze ronde", "اجرای این دور"], ["Groep", "گروه"], ["Ptn", "امتیاز"], ["Alle uitslagen", "همه نتایج"], ["Nieuw toernooi", "تورنمنت جدید"], ["Toernooi stoppen", "توقف تورنمنت"], ["Tik nogmaals om te bevestigen", "برای تأیید دوباره بزنید"], ["Eerdere winnaars", "برندگان قبلی"], ["Nog geen.", "هنوز هیچ."]]);
 function buildTr(){
   var ix = {en: 1, fr: 2, ar: 3}[LANG], keys;
   if(LANG === 'fa'){
@@ -2170,6 +2184,166 @@ function idle(){
   b = [0,0,0,0,0,0,0,0,0,0,0,0]; sc = [0, 0]; over = true; busy = true; cur = null;
   drawRoster(); setWho(); logUp(); build(); render();
   say('Kies een tegenstander of druk op "Nieuw spel" om te beginnen.');
+}
+/* Play modes: campaign, free play, tournament */
+var TR, TH, sim = '', KOFI = 0, ME = -1;
+function playMode(){ return ld('oware-mode', null) === 'tour' ? 'tour' : (campOn ? 'camp' : 'free'); }
+function nm(i){ return i === ME ? TR.name : P[i][0]; }
+function el(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x !== undefined) e.textContent = x; return e; }
+function button(text, fn, red){ var x = el('button', 'btn', text); x.type = 'button'; if(red) x.style.background = '#d9453d'; x.onclick = fn; return x; }
+function confirmBtn(text, fn){ var x = button(text, function(){ if(x.dataset.arm) return fn(); x.dataset.arm = 1; x.textContent = 'Tik nogmaals om te bevestigen'; }, true); return x; }
+function saveT(){ sv('oware-tour', TR); }
+function curRound(){ return TR.rounds.findIndex(function(r){ return r.some(function(m){ return !m.r; }); }); }
+function mine(){ var i = curRound(); return i < 0 ? null : TR.rounds[i].find(function(m){ return !m.r && (m.a === ME || m.b === ME); }); }
+function newTour(name){
+  var ids = P.map(function(q, i){ return i; }).filter(function(i){ return i !== KOFI; }).concat(ME), i, j, x, g = [], rounds = [];
+  for(i = ids.length - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); x = ids[i]; ids[i] = ids[j]; ids[j] = x; }
+  for(i = 0; i < 4; i++) g.push(ids.slice(4 * i, 4 * i + 4));
+  [[0,1,2,3],[0,2,1,3],[0,3,1,2]].forEach(function(s){
+    var r = []; g.forEach(function(t){ r.push({a: t[s[0]], b: t[s[1]]}, {a: t[s[2]], b: t[s[3]]}); }); rounds.push(r);
+  });
+  TR = {name: name, groups: g, rounds: rounds, champ: null, lot: ids.slice()}; saveT();
+}
+function table(group){
+  var t = group.map(function(id){ return {id: id, w: 0, d: 0, l: 0, f: 0, ag: 0}; });
+  TR.rounds.slice(0, 3).forEach(function(r){ r.forEach(function(m){
+    if(!m.r) return;
+    [[m.a, 0], [m.b, 1]].forEach(function(s){
+      var x = t.find(function(q){ return q.id === s[0]; }); if(!x) return;
+      x.f += m.r[s[1]]; x.ag += m.r[1 - s[1]];
+      if(m.r[2] < 0) x.d++; else if(m.r[2] === s[1]) x.w++; else x.l++;
+    });
+  }); });
+  return t.sort(function(p, q){ return (3 * q.w + q.d) - (3 * p.w + p.d) || (q.f - q.ag) - (p.f - p.ag) || q.f - p.f || TR.lot.indexOf(p.id) - TR.lot.indexOf(q.id); });
+}
+function advance(){
+  if(curRound() >= 0 || TR.champ !== null) return saveT();
+  var last = TR.rounds[TR.rounds.length - 1], w, t;
+  if(TR.rounds.length === 3){
+    t = TR.groups.map(table);
+    TR.rounds.push([[0,1],[2,3],[1,0],[3,2]].map(function(p){ return {a: t[p[0]][0].id, b: t[p[1]][1].id}; }));
+  } else {
+    w = last.map(function(m){ return m.r[2] ? m.b : m.a; });
+    if(w.length > 1){ var next = []; for(var i = 0; i < w.length; i += 2) next.push({a: w[i], b: w[i + 1]}); TR.rounds.push(next); }
+    else { TR.champ = w[0]; TH = ld('oware-tour-winners', []); TH.unshift({t: Date.now(), who: nm(w[0]), me: TR.name}); sv('oware-tour-winners', TH); }
+  }
+  saveT();
+}
+/* one move by bot i for the given side; the game globals are only borrowed while the bot starts thinking */
+function botMove(i, bd, s, side){
+  return new Promise(function(res){
+    var keep = [b, sc, lvl, ST], flip = side === 0, done = function(m){ res(flip ? (m + 6) % 12 : m); };
+    b = flip ? oxMirror(bd) : bd.slice(); sc = flip ? [s[1], s[0]] : s.slice(); lvl = i;
+    if(i === 15) explorePick(gid, done); else done(aiPick());
+    b = keep[0]; sc = keep[1]; lvl = keep[2]; ST = keep[3];
+  });
+}
+async function botMatch(a, c){
+  var bd = [4,4,4,4,4,4,4,4,4,4,4,4], s = [0, 0], t = Math.random() < .5 ? 0 : 1, n = 0, m, r;
+  while(legal(bd, t).length && n++ < 300){
+    await sleep(0);
+    m = await botMove(t ? c : a, bd, s, t);
+    r = applyMove(bd, m, t); bd = r.b; s[t] += r.pts;
+    if(s[t] > 20) break;
+    t = 1 - t;
+  }
+  return [s[0], s[1], s[0] > s[1] ? 0 : (s[1] > s[0] ? 1 : -1)];
+}
+async function playBots(){
+  if(sim) return;
+  var i = curRound(), ko = i >= 3, k, m, r, tries;
+  for(k = 0; i >= 0 && k < TR.rounds[i].length; k++){
+    m = TR.rounds[i][k]; if(m.r || m.a === ME || m.b === ME) continue;
+    sim = P[m.a][0] + ' – ' + P[m.b][0]; drawRoster();
+    for(tries = 0; tries < 3; tries++){ r = await botMatch(m.a, m.b); if(!ko || r[2] >= 0) break; }
+    if(ko && r[2] < 0) r[2] = Math.random() < .5 ? 0 : 1;
+    m.r = r; saveT();
+  }
+  sim = ''; advance(); drawRoster();
+}
+function playMine(){
+  var m = mine(); if(!m || sim || (cur && !over)) return;
+  var f = document.getElementById('first'), old = f.value;
+  lvl = m.a === ME ? m.b : m.a; f.value = 'r'; start(); f.value = old; cur.tour = true; drawRoster();
+  document.getElementById('board').scrollIntoView({block: 'center'});
+}
+function tourResult(me, other, forfeit){
+  var m = mine(), i = curRound(), w = forfeit ? 1 : (me > other ? 0 : (other > me ? 1 : -1)), first;
+  if(!m || (i >= 3 && w < 0)) return; /* a drawn knock-out match is replayed */
+  first = m.a === ME;
+  m.r = [first ? me : other, first ? other : me, w < 0 ? -1 : (first ? w : 1 - w)]; saveT();
+  setTimeout(playBots, 0);
+}
+function matchRow(m){
+  var d = el('div', 'tm'); d.append(el('span', '', nm(m.a)), el('b', '', m.r ? m.r[0] + ' - ' + m.r[1] : '–'), el('span', '', nm(m.b))); return d;
+}
+var STAGE = ['Groepsronde 1', 'Groepsronde 2', 'Groepsronde 3', 'Kwartfinales', 'Halve finales', 'Grote finale'];
+function renderTour(box){
+  var busyNow = !!cur && !over, i, m, inp, err;
+  box.textContent = '';
+  if(!sim) TR = ld('oware-tour', null);
+  TH = ld('oware-tour-winners', []);
+  if(!TR){
+    inp = el('input'); inp.type = 'text'; inp.maxLength = 24; err = el('div', 'rules');
+    var lab = el('label'); lab.append(el('span', '', 'Jouw naam in het toernooi'), inp);
+    box.append(lab, button('Toernooi starten', function(){
+      var v = inp.value.trim(), low = v.toLowerCase();
+      if(!v){ err.textContent = 'Vul eerst je naam in.'; return; }
+      if(P.some(function(q){ return q[0].toLowerCase() === low || tr(q[0]).toLowerCase() === low; })){ err.textContent = 'Deze naam is al van een bot. Kies een andere.'; return; }
+      newTour(v); renderTour(box);
+    }), err);
+  } else {
+    i = curRound(); m = mine();
+    if(TR.champ !== null){
+      var c = el('h3'); c.append(el('span', '', 'Kampioen:'), ' 🏆 ', el('span', '', nm(TR.champ))); box.append(c);
+    } else {
+      box.append(el('h3', '', STAGE[i]));
+      TR.rounds[i].forEach(function(x){ box.append(matchRow(x)); });
+      if(sim){ var s = el('div', 'rules'); s.append(el('span', '', 'Bots spelen:'), ' ', el('span', '', sim)); box.append(s); }
+      else if(busyNow) box.append(confirmBtn('Wedstrijd opgeven (verlies)', function(){ var won = sc.slice(); idle(); tourResult(won[0], won[1], true); drawRoster(); }));
+      else if(m) box.append(button('Speel mijn wedstrijd', playMine));
+      else box.append(button('Speel deze ronde', playBots));
+    }
+    TR.groups.forEach(function(g, k){
+      var t = el('table', 'bltab'), h = t.insertRow(), head = el('span', '', 'Groep'), first = el('th');
+      first.append(head, ' ' + 'ABCD'[k]); h.append(first);
+      ({en: ['W', 'D', 'L'], fr: ['V', 'N', 'D'], ar: ['ف', 'ت', 'خ'], fa: ['برد', 'مساوی', 'باخت']}[LANG] || ['W', 'G', 'V']).concat('±', 'Ptn').forEach(function(x){ h.append(el('th', '', x)); });
+      table(g).forEach(function(q){ var r = t.insertRow(); [nm(q.id), q.w, q.d, q.l, q.f - q.ag, 3 * q.w + q.d].forEach(function(x){ r.insertCell().textContent = x; }); if(q.id === ME) r.style.fontWeight = 700; });
+      box.append(t);
+    });
+    var all = el('details', 'campbox'); all.append(el('summary', '', 'Alle uitslagen'));
+    TR.rounds.forEach(function(r, k){ all.append(el('h4', '', STAGE[k])); r.forEach(function(x){ all.append(matchRow(x)); }); });
+    box.append(all);
+    if(!busyNow && !sim){
+      var again = function(){ localStorage.removeItem('oware-tour'); renderTour(box); };
+      box.append(TR.champ !== null ? button('Nieuw toernooi', again) : confirmBtn('Toernooi stoppen', again));
+    }
+  }
+  var w = el('details', 'campbox'); w.append(el('summary', '', 'Eerdere winnaars'));
+  if(!TH.length) w.append(el('div', 'tm', 'Nog geen.'));
+  TH.forEach(function(x){ var d = el('div', 'tm'); d.append(el('span', '', new Date(x.t).toLocaleDateString('en-GB')), el('b', '', '🏆 ' + x.who)); w.append(d); });
+  box.append(w);
+}
+function modeUp(){
+  var sec = document.getElementById('roster').parentNode, bar = document.getElementById('modes'), box = document.getElementById('tour'), mode, open;
+  if(!bar){
+    bar = el('div', 'row'); bar.id = 'modes'; box = el('div'); box.id = 'tour';
+    [['camp', 'Campagne'], ['free', 'Vrij spelen'], ['tour', 'Toernooi']].forEach(function(x){
+      var btn = button(x[1], function(){
+        if(sim || (cur && !over)) return;
+        sv('oware-mode', x[0]); campOn = x[0] === 'camp'; sv('oware-campaign-on', campOn);
+        if(!isOpen(lvl)) lvl = 0; idle();
+      });
+      btn.dataset.m = x[0]; bar.append(btn);
+    });
+    sec.prepend(bar, box);
+  }
+  mode = camp.done >= 1 ? playMode() : 'camp';
+  bar.style.display = camp.done >= 1 ? '' : 'none';
+  Array.from(bar.children).forEach(function(x){ x.classList.toggle('off', x.dataset.m !== mode); x.setAttribute('aria-pressed', x.dataset.m === mode); x.disabled = !!sim || (!!cur && !over); });
+  sec.classList.toggle('tour', mode === 'tour');
+  open = box.querySelectorAll('details'); open = Array.from(open).map(function(d){ return d.open; });
+  if(mode === 'tour'){ renderTour(box); box.querySelectorAll('details').forEach(function(d, k){ d.open = !!open[k]; }); } else box.textContent = '';
 }
 idle();
 })();
