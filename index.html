@@ -170,7 +170,14 @@ main[dir=rtl] .opwrap{flex-direction:row-reverse}
 #fav .gstar{margin-inline-end:6px;vertical-align:-1px}
 #modes .btn{flex:1;min-width:0}
 #modes .btn.off{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.tour>:not(#modes):not(#tour):not(.tg){display:none!important}
+.tour:not(.match)>:not(#modes):not(#tour):not(.tg){display:none!important}
+.tour.match>:is(.row:not(#modes),.roster,#rnote,.champwrap,.campbox){display:none!important}
+#tour .mr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:3px 4px}
+#tour .mr>b{font-size:1rem;font-variant-numeric:tabular-nums;text-align:center}
+#tour .side{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+#tour .side.end{justify-content:flex-end;text-align:end}
+#tour .side svg{width:34px;height:34px;flex:none;border-radius:50%;background:var(--card)}
+#tour .note{text-align:center;font-size:.8rem;color:var(--muted)}
 #tour{display:flex;flex-direction:column;gap:8px}
 #tour:empty{display:none}
 #tour input{display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;margin-top:4px}
@@ -487,7 +494,7 @@ function gameDate(t){
   return new Date(t).toLocaleString(({en: 'en-GB', fr: 'fr-BE', nl: 'nl-BE', ar: 'ar-u-nu-latn', fa: 'fa-AF-u-ca-gregory-nu-latn'})[LANG], o);
 }
 function gameLabel(g){
-  var star = g.fav ? '★ ' : '', w, res;
+  var star = (g.fav ? '★ ' : '') + (g.tour ? '🏆 ' : ''), w, res;
   if(g.mode === 'pvp') return star + '[PvP] ' + g.players[0] + ' vs ' + g.players[1] + ' \u2013 ' + gameDate(g.id) + ' (' + g.result.player1 + '-' + g.result.player2 + ')';
   w = g.result.human > g.result.computer ? 1 : (g.result.human < g.result.computer ? -1 : 0);
   res = w > 0 ? 'gewonnen' : (w < 0 ? 'verloren' : 'gelijk');
@@ -836,8 +843,8 @@ function endGame(why){
   while(games.length > 100){ var di = games.findIndex(function(x){ return !x.fav; }); games.splice(di < 0 ? 0 : di, 1); }
   sv('oware-games', games);
   if(cur.tour) tourResult(m, a);
-  if(campMode() && beaten.indexOf(15) < 0){ camp.games++; if(m > a) camp.wins++; }
-  if(campMode() && m > a && beaten.indexOf(lvl) < 0){
+  if(!cur.tour && campMode() && beaten.indexOf(15) < 0){ camp.games++; if(m > a) camp.wins++; }
+  if(!cur.tour && campMode() && m > a && beaten.indexOf(lvl) < 0){
     var before = P.map(function(q, i){ return isOpen(i); });
     beaten.push(lvl); sv('oware-beaten', beaten);
     var fresh = P.map(function(q, i){ return i; }).filter(function(i){ return isOpen(i) && !before[i]; });
@@ -1928,6 +1935,8 @@ DICT = DICT.concat([['Markeer als favoriet', 'Mark as favourite', 'Marquer comme
 DICTFA1 = DICTFA1.concat([['Markeer als favoriet', 'نشان‌کردن به‌عنوان مورد علاقه'], ['Favoriet (klik om te verwijderen)', 'مورد علاقه (برای حذف کلیک کنید)']]);
 DICT = DICT.concat([["Campagne", "Campaign", "Campagne", "الحملة"], ["Vrij spelen", "Free Play", "Jeu libre", "لعب حر"], ["Toernooi", "Tournament", "Tournoi", "البطولة"], ["Jouw naam in het toernooi", "Your name in the tournament", "Votre nom dans le tournoi", "اسمك في البطولة"], ["Toernooi starten", "Start tournament", "Lancer le tournoi", "ابدأ البطولة"], ["Vul eerst je naam in.", "Enter your name first.", "Saisissez d’abord votre nom.", "أدخل اسمك أولاً."], ["Deze naam is al van een bot. Kies een andere.", "A bot already has this name. Choose another.", "Ce nom est déjà celui d’un bot. Choisissez-en un autre.", "هذا الاسم لأحد الروبوتات. اختر اسمًا آخر."], ["Kampioen:", "Champion:", "Champion :", "البطل:"], ["Groepsronde 1", "Group round 1", "Phase de groupes, tour 1", "دور المجموعات 1"], ["Groepsronde 2", "Group round 2", "Phase de groupes, tour 2", "دور المجموعات 2"], ["Groepsronde 3", "Group round 3", "Phase de groupes, tour 3", "دور المجموعات 3"], ["Kwartfinales", "Quarter-finals", "Quarts de finale", "ربع النهائي"], ["Halve finales", "Semi-finals", "Demi-finales", "نصف النهائي"], ["Grote finale", "Final", "Finale", "النهائي"], ["Bots spelen:", "Bots are playing:", "Les bots jouent :", "الروبوتات تلعب:"], ["Wedstrijd opgeven (verlies)", "Forfeit match (loss)", "Abandonner le match (défaite)", "الانسحاب من المباراة (خسارة)"], ["Speel mijn wedstrijd", "Play my match", "Jouer mon match", "العب مباراتي"], ["Speel deze ronde", "Play this round", "Jouer ce tour", "العب هذا الدور"], ["Groep", "Group", "Groupe", "المجموعة"], ["Ptn", "Pts", "Pts", "نقاط"], ["Alle uitslagen", "All results", "Tous les résultats", "كل النتائج"], ["Nieuw toernooi", "New tournament", "Nouveau tournoi", "بطولة جديدة"], ["Toernooi stoppen", "Stop tournament", "Arrêter le tournoi", "إيقاف البطولة"], ["Tik nogmaals om te bevestigen", "Tap again to confirm", "Touchez à nouveau pour confirmer", "المس مرة أخرى للتأكيد"], ["Eerdere winnaars", "Previous winners", "Anciens vainqueurs", "الفائزون السابقون"], ["Nog geen.", "None yet.", "Aucun pour l’instant.", "لا أحد بعد."]]);
 DICTFA1 = DICTFA1.concat([["Campagne", "کمپین"], ["Vrij spelen", "بازی آزاد"], ["Toernooi", "تورنمنت"], ["Jouw naam in het toernooi", "نام شما در تورنمنت"], ["Toernooi starten", "شروع تورنمنت"], ["Vul eerst je naam in.", "اول نام خود را بنویسید."], ["Deze naam is al van een bot. Kies een andere.", "این نام از یک ربات است. نام دیگری انتخاب کنید."], ["Kampioen:", "قهرمان:"], ["Groepsronde 1", "دور گروهی ۱"], ["Groepsronde 2", "دور گروهی ۲"], ["Groepsronde 3", "دور گروهی ۳"], ["Kwartfinales", "یک‌چهارم نهایی"], ["Halve finales", "نیمه‌نهایی"], ["Grote finale", "فینال"], ["Bots spelen:", "ربات‌ها بازی می‌کنند:"], ["Wedstrijd opgeven (verlies)", "واگذاری بازی (باخت)"], ["Speel mijn wedstrijd", "بازی من"], ["Speel deze ronde", "اجرای این دور"], ["Groep", "گروه"], ["Ptn", "امتیاز"], ["Alle uitslagen", "همه نتایج"], ["Nieuw toernooi", "تورنمنت جدید"], ["Toernooi stoppen", "توقف تورنمنت"], ["Tik nogmaals om te bevestigen", "برای تأیید دوباره بزنید"], ["Eerdere winnaars", "برندگان قبلی"], ["Nog geen.", "هنوز هیچ."]]);
+DICT = DICT.concat([["Beslissingswedstrijden", "Tie-breakers", "Matchs de barrage", "المباريات الفاصلة"], ["Speel beslissingswedstrijd", "Play tie-breaker", "Jouer le barrage", "العب المباراة الفاصلة"], ["Groepsfase", "Group stage", "Phase de groupes", "دور المجموعات"], ["Knock-outfase", "Knockout stage", "Phase à élimination directe", "الأدوار الإقصائية"], ["Terug naar het toernooi", "Back to the tournament", "Retour au tournoi", "العودة إلى البطولة"], ["door loting", "decided by lot", "tirage au sort", "بالقرعة"], ["Gelijke spelen:", "Draws so far:", "Matchs nuls :", "التعادلات:"]]);
+DICTFA1 = DICTFA1.concat([["Beslissingswedstrijden", "بازی‌های تعیین‌کننده"], ["Speel beslissingswedstrijd", "بازی تعیین‌کننده را انجام دهید"], ["Groepsfase", "مرحله گروهی"], ["Knock-outfase", "مرحله حذفی"], ["Terug naar het toernooi", "برگشت به تورنمنت"], ["door loting", "با قرعه"], ["Gelijke spelen:", "مساوی‌ها:"]]);
 function buildTr(){
   var ix = {en: 1, fr: 2, ar: 3}[LANG], keys;
   if(LANG === 'fa'){
@@ -2193,8 +2202,25 @@ function el(t, c, x){ var e = document.createElement(t); if(c) e.className = c; 
 function button(text, fn, red){ var x = el('button', 'btn', text); x.type = 'button'; if(red) x.style.background = '#d9453d'; x.onclick = fn; return x; }
 function confirmBtn(text, fn){ var x = button(text, function(){ if(x.dataset.arm) return fn(); x.dataset.arm = 1; x.textContent = 'Tik nogmaals om te bevestigen'; }, true); return x; }
 function saveT(){ sv('oware-tour', TR); }
-function curRound(){ return TR.rounds.findIndex(function(r){ return r.some(function(m){ return !m.r; }); }); }
-function mine(){ var i = curRound(); return i < 0 ? null : TR.rounds[i].find(function(m){ return !m.r && (m.a === ME || m.b === ME); }); }
+/* the matches being played now: a group round (0-2), the group tie-breakers ('tb') or a knock-out round (3+) */
+function unplayed(m){ return !m.r; }
+function live(){
+  var r = TR.rounds, i;
+  for(i = 0; i < 3; i++) if(r[i].some(unplayed)) return {i: i, list: r[i]};
+  if(r.length === 3 && TR.tb && TR.tb.some(unplayed)) return {i: 'tb', list: TR.tb};
+  for(i = 3; i < r.length; i++) if(r[i].some(unplayed)) return {i: i, list: r[i]};
+  return null;
+}
+function mine(){ var l = live(); return l ? l.list.find(function(m){ return !m.r && (m.a === ME || m.b === ME); }) : null; }
+/* Store one game [points a, points b, winner 0/1 or -1]. Group games may be drawn. A knock-out match gets up to 3 extra
+   games after a draw, a group tie-breaker is at most 3 games; the first win decides, otherwise it is drawn by lot. */
+function settle(m, res, at){
+  if(at !== 'tb' && at < 3){ m.r = res; return; }
+  (m.g = m.g || []).push(res);
+  if(res[2] >= 0) m.r = res;
+  else if(m.g.length >= (at === 'tb' ? 3 : 4)){ m.r = [res[0], res[1], Math.random() < .5 ? 0 : 1]; m.lot = true; }
+}
+function winner(m){ return m.r[2] ? m.b : m.a; }
 function newTour(name){
   var ids = P.map(function(q, i){ return i; }).filter(function(i){ return i !== KOFI; }).concat(ME), i, j, x, g = [], rounds = [];
   for(i = ids.length - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); x = ids[i]; ids[i] = ids[j]; ids[j] = x; }
@@ -2205,25 +2231,52 @@ function newTour(name){
   TR = {name: name, groups: g, rounds: rounds, champ: null, lot: ids.slice()}; saveT();
 }
 function table(group){
-  var t = group.map(function(id){ return {id: id, w: 0, d: 0, l: 0, f: 0, ag: 0}; });
+  var t = group.map(function(id){ return {id: id, w: 0, d: 0, l: 0}; });
   TR.rounds.slice(0, 3).forEach(function(r){ r.forEach(function(m){
     if(!m.r) return;
     [[m.a, 0], [m.b, 1]].forEach(function(s){
       var x = t.find(function(q){ return q.id === s[0]; }); if(!x) return;
-      x.f += m.r[s[1]]; x.ag += m.r[1 - s[1]];
       if(m.r[2] < 0) x.d++; else if(m.r[2] === s[1]) x.w++; else x.l++;
     });
   }); });
-  return t.sort(function(p, q){ return (3 * q.w + q.d) - (3 * p.w + p.d) || (q.f - q.ag) - (p.f - p.ag) || q.f - p.f || TR.lot.indexOf(p.id) - TR.lot.indexOf(q.id); });
+  t.forEach(function(x){
+    x.pts = 3 * x.w + x.d;
+    x.tw = (TR.tb || []).filter(function(m){ return m.r && winner(m) === x.id; }).length;
+    /* who went through, once the quarter-finals are drawn (also keeps older saved tournaments in the right order) */
+    x.q = TR.rounds[3] ? TR.rounds[3].reduce(function(n, m){ return m.a === x.id ? 2 : (m.b === x.id ? 1 : n); }, 0) : 0;
+  });
+  function level(p, q){ return p.pts === q.pts && p.q === q.q && p.tw === q.tw; }
+  t.sort(function(p, q){ return q.pts - p.pts || q.q - p.q || q.tw - p.tw || TR.lot.indexOf(p.id) - TR.lot.indexOf(q.id); });
+  /* exactly two still level: their own tie-breaker decides; three or more in a circle stay in the order of the lot */
+  for(var i = 0; i + 1 < t.length; i++){
+    if(!level(t[i], t[i + 1]) || (i > 0 && level(t[i - 1], t[i])) || (i + 2 < t.length && level(t[i + 1], t[i + 2]))) continue;
+    var x = t[i], y = t[i + 1];
+    if((TR.tb || []).some(function(m){ return m.r && winner(m) === y.id && (m.a === x.id || m.b === x.id); })){ t[i] = y; t[i + 1] = x; }
+  }
+  return t;
+}
+/* players level on points where it matters (a top-two place is at stake) all play each other */
+function tieMatches(){
+  var out = [];
+  TR.groups.forEach(function(g, k){
+    var t = table(g), i = 0, j, x, y;
+    while(i < 2){
+      for(j = i + 1; j < t.length && t[j].pts === t[i].pts; j++);
+      for(x = i; x < j; x++) for(y = x + 1; y < j; y++) out.push({a: t[x].id, b: t[y].id, grp: k});
+      i = j;
+    }
+  });
+  return out;
 }
 function advance(){
-  if(curRound() >= 0 || TR.champ !== null) return saveT();
+  if(live() || TR.champ !== null) return saveT();
   var last = TR.rounds[TR.rounds.length - 1], w, t;
   if(TR.rounds.length === 3){
+    if(!TR.tb){ TR.tb = tieMatches(); if(TR.tb.length) return saveT(); }
     t = TR.groups.map(table);
     TR.rounds.push([[0,1],[2,3],[1,0],[3,2]].map(function(p){ return {a: t[p[0]][0].id, b: t[p[1]][1].id}; }));
   } else {
-    w = last.map(function(m){ return m.r[2] ? m.b : m.a; });
+    w = last.map(winner);
     if(w.length > 1){ var next = []; for(var i = 0; i < w.length; i += 2) next.push({a: w[i], b: w[i + 1]}); TR.rounds.push(next); }
     else { TR.champ = w[0]; TH = ld('oware-tour-winners', []); TH.unshift({t: Date.now(), who: nm(w[0]), me: TR.name}); sv('oware-tour-winners', TH); }
   }
@@ -2251,38 +2304,81 @@ async function botMatch(a, c){
 }
 async function playBots(){
   if(sim) return;
-  var i = curRound(), ko = i >= 3, k, m, r, tries;
-  for(k = 0; i >= 0 && k < TR.rounds[i].length; k++){
-    m = TR.rounds[i][k]; if(m.r || m.a === ME || m.b === ME) continue;
+  var l = live(), k, m;
+  for(k = 0; l && k < l.list.length; k++){
+    m = l.list[k]; if(m.r || m.a === ME || m.b === ME) continue;
     sim = P[m.a][0] + ' – ' + P[m.b][0]; drawRoster();
-    for(tries = 0; tries < 3; tries++){ r = await botMatch(m.a, m.b); if(!ko || r[2] >= 0) break; }
-    if(ko && r[2] < 0) r[2] = Math.random() < .5 ? 0 : 1;
-    m.r = r; saveT();
+    while(!m.r){ settle(m, await botMatch(m.a, m.b), l.i); saveT(); }
   }
   sim = ''; advance(); drawRoster();
 }
 function playMine(){
   var m = mine(); if(!m || sim || (cur && !over)) return;
-  var f = document.getElementById('first'), old = f.value;
-  lvl = m.a === ME ? m.b : m.a; f.value = 'r'; start(); f.value = old; cur.tour = true; drawRoster();
-  document.getElementById('board').scrollIntoView({block: 'center'});
+  var f = document.getElementById('first'), old = f.value, at = live().i;
+  lvl = m.a === ME ? m.b : m.a; f.value = 'r'; start(); f.value = old; cur.tour = true; cur.stage = at; drawRoster();
+  document.getElementById('tour').scrollIntoView({block: 'start'});
 }
 function tourResult(me, other, forfeit){
-  var m = mine(), i = curRound(), w = forfeit ? 1 : (me > other ? 0 : (other > me ? 1 : -1)), first;
-  if(!m || (i >= 3 && w < 0)) return; /* a drawn knock-out match is replayed */
+  var m = mine(), l = live(), w = forfeit ? 1 : (me > other ? 0 : (other > me ? 1 : -1)), first;
+  if(!m) return;
   first = m.a === ME;
-  m.r = [first ? me : other, first ? other : me, w < 0 ? -1 : (first ? w : 1 - w)]; saveT();
+  settle(m, [first ? me : other, first ? other : me, w < 0 ? -1 : (first ? w : 1 - w)], l.i); saveT();
   setTimeout(playBots, 0);
 }
-function matchRow(m){
-  var d = el('div', 'tm'); d.append(el('span', '', nm(m.a)), el('b', '', m.r ? m.r[0] + ' - ' + m.r[1] : '–'), el('span', '', nm(m.b))); return d;
-}
 var STAGE = ['Groepsronde 1', 'Groepsronde 2', 'Groepsronde 3', 'Kwartfinales', 'Halve finales', 'Grote finale'];
+var openW = {};
+function stageName(i){ return i === 'tb' ? 'Beslissingswedstrijden' : STAGE[i]; }
+var MYFACE = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="25" r="11" fill="currentColor"/><path d="M12 55C15 41 24 39 32 39S49 41 52 55Q42 63 32 63T12 55Z" fill="currentColor"/></svg>';
+function player(id, end){
+  var d = el('span', end ? 'side end' : 'side'), f = el('span'), n = el('span', '', id === null ? '?' : nm(id));
+  if(id !== null) f.innerHTML = id === ME ? MYFACE : face(P[id]);
+  f.style.display = 'contents';
+  if(end) d.append(n, f); else d.append(f, n);
+  return d;
+}
+function matchRow(m){
+  var box = el('div'), d = el('div', 'mr'), draws = m.g ? m.g.filter(function(g){ return g[2] < 0; }).length : 0, note;
+  d.append(player(m.a), el('b', '', m.r ? m.r[0] + ' - ' + m.r[1] : '–'), player(m.b, true));
+  if(m.a === ME || m.b === ME) d.style.fontWeight = 700;
+  box.append(d);
+  if(draws){
+    note = el('div', 'note'); note.append(el('span', '', 'Gelijke spelen:'), ' ' + draws);
+    if(m.lot) note.append(' – ', el('span', '', 'door loting'), ': ', el('span', '', nm(winner(m))));
+    box.append(note);
+  }
+  return box;
+}
+/* a collapsible section that remembers what the player opened or closed */
+function fold(key, title, openByDefault){
+  var d = el('details', 'campbox'), h = el('summary', '', title), c = el('div', 'cbody');
+  d.open = openW[key] === undefined ? openByDefault : openW[key];
+  h.onclick = function(){ openW[key] = !d.open; };
+  d.append(h, c);
+  return {d: d, c: c};
+}
+/* the screen around the board while (and just after) you play a tournament game */
+function renderMatch(box){
+  var at = cur.stage, list = at === 'tb' ? TR.tb : TR.rounds[at], opp = cur.level - 1, m, again, back;
+  m = list.find(function(x){ return (x.a === ME && x.b === opp) || (x.b === ME && x.a === opp); });
+  box.append(el('h3', '', stageName(at)));
+  var d = el('div', 'mr'), mineFirst = m.a === ME, r = cur.result;
+  d.append(player(m.a), el('b', '', r ? (mineFirst ? r.human + ' - ' + r.computer : r.computer + ' - ' + r.human) : '–'), player(m.b, true));
+  box.append(d);
+  if(!over){
+    box.append(confirmBtn('Wedstrijd opgeven (verlies)', function(){ var won = sc.slice(); idle(); tourResult(won[0], won[1], true); drawRoster(); }));
+    return;
+  }
+  if(m.lot){ var n = el('div', 'note'); n.append(el('span', '', 'door loting'), ': ', el('span', '', nm(winner(m)))); box.append(n); }
+  if(sim){ var s = el('div', 'rules'); s.append(el('span', '', 'Bots spelen:'), ' ', el('span', '', sim)); box.append(s); }
+  if(!m.r && at !== 0 && at !== 1 && at !== 2){ again = button('Speel beslissingswedstrijd', playMine); again.disabled = !!sim; box.append(again); }
+  back = button('Terug naar het toernooi', idle); back.disabled = !!sim; box.append(back);
+}
 function renderTour(box){
-  var busyNow = !!cur && !over, i, m, inp, err;
+  var l, i, m, inp, err;
   box.textContent = '';
   if(!sim) TR = ld('oware-tour', null);
   TH = ld('oware-tour-winners', []);
+  if(cur && cur.tour && TR){ renderMatch(box); return; }
   if(!TR){
     inp = el('input'); inp.type = 'text'; inp.maxLength = 24; err = el('div', 'rules');
     var lab = el('label'); lab.append(el('span', '', 'Jouw naam in het toernooi'), inp);
@@ -2290,42 +2386,57 @@ function renderTour(box){
       var v = inp.value.trim(), low = v.toLowerCase();
       if(!v){ err.textContent = 'Vul eerst je naam in.'; return; }
       if(P.some(function(q){ return q[0].toLowerCase() === low || tr(q[0]).toLowerCase() === low; })){ err.textContent = 'Deze naam is al van een bot. Kies een andere.'; return; }
-      newTour(v); renderTour(box);
+      openW = {}; newTour(v); renderTour(box);
     }), err);
   } else {
-    i = curRound(); m = mine();
+    if(!sim && !live() && TR.champ === null) advance();
+    l = live(); m = mine();
     if(TR.champ !== null){
       var c = el('h3'); c.append(el('span', '', 'Kampioen:'), ' 🏆 ', el('span', '', nm(TR.champ))); box.append(c);
     } else {
-      box.append(el('h3', '', STAGE[i]));
-      TR.rounds[i].forEach(function(x){ box.append(matchRow(x)); });
+      box.append(el('h3', '', stageName(l.i)));
+      l.list.forEach(function(x){ box.append(matchRow(x)); });
       if(sim){ var s = el('div', 'rules'); s.append(el('span', '', 'Bots spelen:'), ' ', el('span', '', sim)); box.append(s); }
-      else if(busyNow) box.append(confirmBtn('Wedstrijd opgeven (verlies)', function(){ var won = sc.slice(); idle(); tourResult(won[0], won[1], true); drawRoster(); }));
-      else if(m) box.append(button('Speel mijn wedstrijd', playMine));
+      else if(m) box.append(button(l.i === 'tb' || (m.g && m.g.length) ? 'Speel beslissingswedstrijd' : 'Speel mijn wedstrijd', playMine));
       else box.append(button('Speel deze ronde', playBots));
     }
+    var ko = TR.rounds.length > 3, groups = fold('groups', 'Groepsfase', !ko);
     TR.groups.forEach(function(g, k){
       var t = el('table', 'bltab'), h = t.insertRow(), head = el('span', '', 'Groep'), first = el('th');
       first.append(head, ' ' + 'ABCD'[k]); h.append(first);
-      ({en: ['W', 'D', 'L'], fr: ['V', 'N', 'D'], ar: ['ف', 'ت', 'خ'], fa: ['برد', 'مساوی', 'باخت']}[LANG] || ['W', 'G', 'V']).concat('±', 'Ptn').forEach(function(x){ h.append(el('th', '', x)); });
-      table(g).forEach(function(q){ var r = t.insertRow(); [nm(q.id), q.w, q.d, q.l, q.f - q.ag, 3 * q.w + q.d].forEach(function(x){ r.insertCell().textContent = x; }); if(q.id === ME) r.style.fontWeight = 700; });
-      box.append(t);
+      ({en: ['W', 'D', 'L'], fr: ['V', 'N', 'D'], ar: ['ف', 'ت', 'خ'], fa: ['برد', 'مساوی', 'باخت']}[LANG] || ['W', 'G', 'V']).concat('Ptn').forEach(function(x){ h.append(el('th', '', x)); });
+      table(g).forEach(function(q){ var r = t.insertRow(); [nm(q.id), q.w, q.d, q.l, q.pts].forEach(function(x){ r.insertCell().textContent = x; }); if(q.id === ME) r.style.fontWeight = 700; });
+      groups.c.append(t);
     });
-    var all = el('details', 'campbox'); all.append(el('summary', '', 'Alle uitslagen'));
-    TR.rounds.forEach(function(r, k){ all.append(el('h4', '', STAGE[k])); r.forEach(function(x){ all.append(matchRow(x)); }); });
-    box.append(all);
-    if(!busyNow && !sim){
-      var again = function(){ localStorage.removeItem('oware-tour'); renderTour(box); };
+    box.append(groups.d);
+    if(ko){
+      var kf = fold('ko', 'Knock-outfase', true), r, j;
+      for(i = 3; i < 6; i++){
+        r = TR.rounds[i];
+        kf.c.append(el('h4', '', STAGE[i]));
+        for(j = 0; j < [4, 2, 1][i - 3]; j++) kf.c.append(matchRow(r ? r[j] : {a: null, b: null}));
+      }
+      box.append(kf.d);
+    }
+    var all = fold('all', 'Alle uitslagen', false);
+    TR.rounds.forEach(function(r, k){
+      if(k === 3 && TR.tb && TR.tb.length){ all.c.append(el('h4', '', stageName('tb'))); TR.tb.forEach(function(x){ all.c.append(matchRow(x)); }); }
+      all.c.append(el('h4', '', STAGE[k])); r.forEach(function(x){ all.c.append(matchRow(x)); });
+    });
+    if(TR.rounds.length === 3 && TR.tb && TR.tb.length){ all.c.append(el('h4', '', stageName('tb'))); TR.tb.forEach(function(x){ all.c.append(matchRow(x)); }); }
+    box.append(all.d);
+    if(!sim){
+      var again = function(){ openW = {}; localStorage.removeItem('oware-tour'); renderTour(box); };
       box.append(TR.champ !== null ? button('Nieuw toernooi', again) : confirmBtn('Toernooi stoppen', again));
     }
   }
-  var w = el('details', 'campbox'); w.append(el('summary', '', 'Eerdere winnaars'));
-  if(!TH.length) w.append(el('div', 'tm', 'Nog geen.'));
-  TH.forEach(function(x){ var d = el('div', 'tm'); d.append(el('span', '', new Date(x.t).toLocaleDateString('en-GB')), el('b', '', '🏆 ' + x.who)); w.append(d); });
-  box.append(w);
+  var w = fold('winners', 'Eerdere winnaars', false);
+  if(!TH.length) w.c.append(el('div', 'tm', 'Nog geen.'));
+  TH.forEach(function(x){ var d = el('div', 'tm'); d.append(el('span', '', new Date(x.t).toLocaleDateString('en-GB')), el('b', '', '🏆 ' + x.who)); w.c.append(d); });
+  box.append(w.d);
 }
 function modeUp(){
-  var sec = document.getElementById('roster').parentNode, bar = document.getElementById('modes'), box = document.getElementById('tour'), mode, open;
+  var sec = document.getElementById('roster').parentNode, bar = document.getElementById('modes'), box = document.getElementById('tour'), mode;
   if(!bar){
     bar = el('div', 'row'); bar.id = 'modes'; box = el('div'); box.id = 'tour';
     [['camp', 'Campagne'], ['free', 'Vrij spelen'], ['tour', 'Toernooi']].forEach(function(x){
@@ -2342,8 +2453,8 @@ function modeUp(){
   bar.style.display = camp.done >= 1 ? '' : 'none';
   Array.from(bar.children).forEach(function(x){ x.classList.toggle('off', x.dataset.m !== mode); x.setAttribute('aria-pressed', x.dataset.m === mode); x.disabled = !!sim || (!!cur && !over); });
   sec.classList.toggle('tour', mode === 'tour');
-  open = box.querySelectorAll('details'); open = Array.from(open).map(function(d){ return d.open; });
-  if(mode === 'tour'){ renderTour(box); box.querySelectorAll('details').forEach(function(d, k){ d.open = !!open[k]; }); } else box.textContent = '';
+  sec.classList.toggle('match', mode === 'tour' && !!cur && !!cur.tour);
+  if(mode === 'tour') renderTour(box); else box.textContent = '';
 }
 idle();
 })();
