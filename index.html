@@ -2230,6 +2230,20 @@ function newTour(name){
   });
   TR = {name: name, groups: g, rounds: rounds, champ: null, lot: ids.slice()}; saveT();
 }
+/* Rank players who are level on points by the group games among themselves (3 for a win, 1 for a draw).
+   Whoever is still level is compared again on the games within that smaller set. Returns blocks, best first. */
+function headToHead(ids){
+  if(ids.length < 2) return [ids];
+  var p = ids.map(function(){ return 0; });
+  TR.rounds.slice(0, 3).forEach(function(r){ r.forEach(function(m){
+    var i = ids.indexOf(m.a), j = ids.indexOf(m.b);
+    if(i < 0 || j < 0 || !m.r) return;
+    if(m.r[2] < 0){ p[i]++; p[j]++; } else p[m.r[2] ? j : i] += 3;
+  }); });
+  var values = p.filter(function(v, k){ return p.indexOf(v) === k; }).sort(function(x, y){ return y - x; });
+  if(values.length === 1) return [ids];
+  return values.reduce(function(out, v){ return out.concat(headToHead(ids.filter(function(id, k){ return p[k] === v; }))); }, []);
+}
 function table(group){
   var t = group.map(function(id){ return {id: id, w: 0, d: 0, l: 0}; });
   TR.rounds.slice(0, 3).forEach(function(r){ r.forEach(function(m){
@@ -2245,8 +2259,13 @@ function table(group){
     /* who went through, once the quarter-finals are drawn (also keeps older saved tournaments in the right order) */
     x.q = TR.rounds[3] ? TR.rounds[3].reduce(function(n, m){ return m.a === x.id ? 2 : (m.b === x.id ? 1 : n); }, 0) : 0;
   });
-  function level(p, q){ return p.pts === q.pts && p.q === q.q && p.tw === q.tw; }
-  t.sort(function(p, q){ return q.pts - p.pts || q.q - p.q || q.tw - p.tw || TR.lot.indexOf(p.id) - TR.lot.indexOf(q.id); });
+  /* level on points: the group games already played among those players come first */
+  t.forEach(function(x){
+    var same = t.filter(function(y){ return y.pts === x.pts; }).map(function(y){ return y.id; }), blocks = headToHead(same);
+    x.h = blocks.length - blocks.findIndex(function(k){ return k.indexOf(x.id) >= 0; });
+  });
+  function level(p, q){ return p.pts === q.pts && p.q === q.q && p.h === q.h && p.tw === q.tw; }
+  t.sort(function(p, q){ return q.pts - p.pts || q.q - p.q || q.h - p.h || q.tw - p.tw || TR.lot.indexOf(p.id) - TR.lot.indexOf(q.id); });
   /* exactly two still level: their own tie-breaker decides; three or more in a circle stay in the order of the lot */
   for(var i = 0; i + 1 < t.length; i++){
     if(!level(t[i], t[i + 1]) || (i > 0 && level(t[i - 1], t[i])) || (i + 2 < t.length && level(t[i + 1], t[i + 2]))) continue;
@@ -2255,13 +2274,13 @@ function table(group){
   }
   return t;
 }
-/* players level on points where it matters (a top-two place is at stake) all play each other */
+/* players still level where it matters (a top-two place is at stake) all play each other */
 function tieMatches(){
   var out = [];
   TR.groups.forEach(function(g, k){
     var t = table(g), i = 0, j, x, y;
     while(i < 2){
-      for(j = i + 1; j < t.length && t[j].pts === t[i].pts; j++);
+      for(j = i + 1; j < t.length && t[j].pts === t[i].pts && t[j].h === t[i].h; j++);
       for(x = i; x < j; x++) for(y = x + 1; y < j; y++) out.push({a: t[x].id, b: t[y].id, grp: k});
       i = j;
     }
@@ -2389,6 +2408,11 @@ function renderTour(box){
       openW = {}; newTour(v); renderTour(box);
     }), err);
   } else {
+    /* a tournament saved by an earlier version may list tie-breakers that the group games now settle */
+    if(!sim && TR.rounds.length === 3 && TR.tb){
+      var need = tieMatches();
+      TR.tb = TR.tb.filter(function(x){ return need.some(function(n){ return (n.a === x.a && n.b === x.b) || (n.a === x.b && n.b === x.a); }); });
+    }
     if(!sim && !live() && TR.champ === null) advance();
     l = live(); m = mine();
     if(TR.champ !== null){
