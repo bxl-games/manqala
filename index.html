@@ -1997,6 +1997,8 @@ DICT = DICT.concat([["Versla Awa en voltooi de campagne om Vrij spelen en Toerno
 DICTFA1 = DICTFA1.concat([["Versla Awa en voltooi de campagne om Vrij spelen en Toernooi te ontgrendelen.", "برای باز شدن بازی آزاد و تورنمنت، با شکست دادن آوا کارزار را تمام کنید."]]);
 DICT = DICT.concat([["Bedenktijd", "Thinking time", "Temps de réflexion", "وقت التفكير"], ["Geen klok", "No timer", "Sans chrono", "بدون مؤقت"], ["Snel (20 s, +3 s)", "Fast (20 s, +3 s)", "Rapide (20 s, +3 s)", "سريع (20 ث، +3 ث)"], ["Gemiddeld (30 s, +5 s)", "Medium (30 s, +5 s)", "Moyen (30 s, +5 s)", "متوسط (30 ث، +5 ث)"], ["Langzaam (40 s, +7 s)", "Slow (40 s, +7 s)", "Lent (40 s, +7 s)", "بطيء (40 ث، +7 ث)"], [" heeft geen bedenktijd meer.", " has run out of time.", " n’a plus de temps.", " انتهى وقته."], [" wint op tijd.", " wins on time.", " gagne au temps.", " يفوز بالوقت."]]);
 DICTFA1 = DICTFA1.concat([["Bedenktijd", "زمان فکر کردن"], ["Geen klok", "بدون ساعت"], ["Snel (20 s, +3 s)", "سریع (20 ثانیه، +3)"], ["Gemiddeld (30 s, +5 s)", "متوسط (30 ثانیه، +5)"], ["Langzaam (40 s, +7 s)", "آهسته (40 ثانیه، +7)"], [" heeft geen bedenktijd meer.", " وقتش تمام شد."], [" wint op tijd.", " به خاطر پایان زمان برنده شد."]]);
+DICT = DICT.concat([["Dit is een oefentoernooi, zonder titelmatch. Awa doet nu mee.", "This is a practice tournament, without a title challenge. Awa now takes part.", "Ceci est un tournoi d’entraînement, sans match pour le titre. Awa y participe désormais.", "هذه بطولة تدريبية، دون منافسة على اللقب. تشارك آوا الآن."]]);
+DICTFA1 = DICTFA1.concat([["Dit is een oefentoernooi, zonder titelmatch. Awa doet nu mee.", "این یک تورنمنت تمرینی است، بدون رقابت بر سر عنوان. آوا اکنون شرکت می‌کند."]]);
 function buildTr(){
   var ix = {en: 1, fr: 2, ar: 3}[LANG], keys;
   if(LANG === 'fa'){
@@ -2514,13 +2516,14 @@ function renderTour(box){
   if(!sim) TR = ld('oware-tour', null);
   TH = ld('oware-tour-winners', []);
   if(TR && !playerIsChampion()) box.append(el('div', 'rules', 'Win het toernooi om Awa uit te dagen voor de titel van Manqala-kampioen.'));
+  else if(TR && !TR.title) box.append(el('div', 'rules', 'Dit is een oefentoernooi, zonder titelmatch. Awa doet nu mee.'));
   if(cur && cur.tour && TR){ renderMatch(box); return; }
   /* a tournament saved in the old format (Awa among the players while still champion) cannot be continued */
   if(TR && !TR.open && TR.groups.some(function(g){ return g.indexOf(AWA) >= 0; })) TR = null;
   /* an unplayed title defence saved by the previous version is dropped: the title is yours to keep */
   if(TR && TR.title && !TR.title.r && playerIsChampion()) delete TR.title;
   if(!TR){
-    box.append(el('div', 'rules', playerIsChampion() ? 'Jij bent de Manqala-kampioen. Awa doet nu mee aan het toernooi.' : 'Win het toernooi om Awa uit te dagen voor de titel van Manqala-kampioen.'), button('Toernooi starten', function(){
+    box.append(el('div', 'rules', playerIsChampion() ? 'Dit is een oefentoernooi, zonder titelmatch. Awa doet nu mee.' : 'Win het toernooi om Awa uit te dagen voor de titel van Manqala-kampioen.'), button('Toernooi starten', function(){
       openW = {}; newTour(); renderTour(box);
     }));
   } else {
@@ -2533,10 +2536,9 @@ function renderTour(box){
     l = live(); m = mine();
     function line(tag, label, id){ var c = el(tag), n = el('span', id === ME ? 'nt' : '', nm(id)); c.append(el('span', '', label), ' ', n); return c; }
     if(TR.champ !== null && !l){
-      if(!TR.title && playerIsChampion()){
+      if(!TR.title){
         box.append(line('h3', 'Toernooiwinnaar:', TR.champ));
-      } else if(!TR.title){
-        box.append(line('h3', 'Uitdager:', TR.champ), el('div', 'rules', 'Alleen als jij het toernooi wint, wordt de titelmatch gespeeld.'));
+        if(!playerIsChampion()) box.append(el('div', 'rules', 'Alleen als jij het toernooi wint, wordt de titelmatch gespeeld.'));
       } else {
         box.append(matchRow(TR.title));
         box.append(winner(TR.title) === ME ? line('h3', 'Nieuwe kampioen:', ME) : el('h3', '', 'Awa behoudt de titel.'));
