@@ -1,5 +1,5 @@
 // Change VERSION when you edit the game, so installed copies refresh their offline files.
-const VERSION = 'manqala-56678c8ffa';
+const VERSION = 'manqala-f447f42f30';
 const CORE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap';
 
