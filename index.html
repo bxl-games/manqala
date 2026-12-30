@@ -68,6 +68,9 @@ button.btn:disabled{opacity:.45;cursor:default}
 main[dir=rtl] #ex::after, main[dir=rtl] #oex::after, main[dir=rtl] #pvx::after, main[dir=rtl] #campon::after, main[dir=rtl] .clx::after{left:auto;right:3px}
 main[dir=rtl] #ex:checked::after, main[dir=rtl] #oex:checked::after, main[dir=rtl] #pvx:checked::after, main[dir=rtl] #campon:checked::after, main[dir=rtl] .clx:checked::after{transform:translateX(-20px)}
 #tabs .tab:not(.on){background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chk:has(input:disabled){opacity:.45}
+.clk{font-variant-numeric:tabular-nums;font-weight:700;min-width:3.2em;text-align:center}
+.clk.low{color:#d9453d}
 .chk{display:flex;align-items:center;gap:8px;font-size:.9rem;min-height:44px}
 textarea{width:100%;height:120px;font:.7rem monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
 @media (max-width:420px){.board{gap:10px 5px;padding:36px 8px}.dots i{width:4px;height:4px}}
@@ -181,7 +184,8 @@ main[dir=rtl] .opwrap{flex-direction:row-reverse}
 #me{display:flex;align-items:center;gap:10px}
 #meface{width:48px;height:48px;padding:0;border:2px solid var(--accent);border-radius:50%;background:var(--card);color:inherit;overflow:hidden;cursor:pointer;flex:none}
 #meface svg,#meprev svg{display:block;width:100%;height:100%}
-#mename button{background:none;border:0;padding:6px 0;font:inherit;font-weight:700;font-size:1.05rem;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+#mename button{background:none;border:0;padding:6px 0;font:inherit;font-weight:700;font-size:1.05rem;color:inherit;cursor:pointer}
+#mename button.unnamed{text-decoration:underline dotted;text-underline-offset:4px}
 #mename input{max-width:200px}
 #meedit{display:flex;flex-direction:column;gap:10px;padding:12px}
 #meedit[hidden]{display:none}
@@ -256,6 +260,9 @@ main[dir=rtl] .opwrap{flex-direction:row-reverse}
       <label>Naam speler 1 (onderste rij)<input type="text" id="pvn1" maxlength="24" autocomplete="off"></label>
       <label>Naam speler 2 (bovenste rij)<input type="text" id="pvn2" maxlength="24" autocomplete="off"></label>
     </div>
+    <label>Bedenktijd
+      <select id="pvtime"><option value="" selected>Geen klok</option><option value="fast">Snel (20 s, +3 s)</option><option value="medium">Gemiddeld (30 s, +5 s)</option><option value="slow">Langzaam (40 s, +7 s)</option></select>
+    </label>
     <div class="row">
       <label>Wie begint
         <select id="pvfirst"><option value="0">Speler 1</option><option value="1">Speler 2</option><option value="r" selected>Willekeurig</option></select>
@@ -266,9 +273,9 @@ main[dir=rtl] .opwrap{flex-direction:row-reverse}
     <div class="rules" id="pvhint">Vul beide namen in om te beginnen.</div>
     <div class="sec" id="pvgame" hidden>
       <div id="pvstatus" aria-live="polite"></div>
-      <div class="pts"><span class="who pn" id="pvwhoT"></span><div class="bar"><i id="pvbarT"></i></div><b id="pvptsT">0</b></div>
+      <div class="pts"><span class="who pn" id="pvwhoT"></span><span class="clk" id="pvclkT" hidden></span><div class="bar"><i id="pvbarT"></i></div><b id="pvptsT">0</b></div>
       <div class="board" id="pvboard"></div>
-      <div class="pts"><span class="who pn" id="pvwhoB"></span><div class="bar"><i id="pvbarB"></i></div><b id="pvptsB">0</b></div>
+      <div class="pts"><span class="who pn" id="pvwhoB"></span><span class="clk" id="pvclkB" hidden></span><div class="bar"><i id="pvbarB"></i></div><b id="pvptsB">0</b></div>
     </div>
     <div class="tg"><label class="chk"><input type="checkbox" id="pvx" role="switch" checked> Visuele hulp</label><label class="chk"><input type="checkbox" class="clx" role="switch"> Modern bord</label></div>
   </div>
@@ -523,7 +530,7 @@ document.getElementById('crstyes').addEventListener('click', function(){
 var lastKey = '';
 function setExtras(v){
   extras = !!v; sv('oware-extras', extras);
-  ['ex', 'oex', 'pvx'].forEach(function(id){ var c = document.getElementById(id); if(c) c.checked = extras; });
+  ['ex', 'oex', 'pvx'].forEach(function(id){ var c = document.getElementById(id); if(c) c.checked = extras && !(id === 'ex' && aidLocked()); });
   render(); if(OX) oxShow(); pvRender();
 }
 function esc(t){ return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -535,7 +542,7 @@ function gameDate(t){
 }
 function gameLabel(g){
   var star = (g.fav ? '★ ' : '') + (g.tour ? '🏆 ' : ''), w, res;
-  if(g.mode === 'pvp') return star + '[PvP] ' + g.players[0] + ' vs ' + g.players[1] + ' \u2013 ' + gameDate(g.id) + ' (' + g.result.player1 + '-' + g.result.player2 + ')';
+  if(g.mode === 'pvp') return star + '[PvP] ' + g.players[0] + ' vs ' + g.players[1] + ' \u2013 ' + gameDate(g.id) + ' (' + g.result.player1 + '-' + g.result.player2 + ')' + (g.result.timeout === undefined ? '' : ' ⏱ ' + g.players[1 - g.result.timeout]);
   w = g.result.human > g.result.computer ? 1 : (g.result.human < g.result.computer ? -1 : 0);
   res = w > 0 ? 'gewonnen' : (w < 0 ? 'verloren' : 'gelijk');
   return star + g.opponent + ' (Niv. ' + g.level + ') \u2013 ' + gameDate(g.id) + ' – ' + res + ' (' + g.result.human + '-' + g.result.computer + ')';
@@ -704,7 +711,7 @@ function explorePick(g, cb){
       job = {b: b.slice(), sc: sc.slice(), sd: 1, moves: tm, stats: {}, cap: 100};
       tm.forEach(function(m){ job.stats[m] = {w: 0, n: 0}; });
       (function tick(){
-        if(g !== gid) return;
+        if(g !== null && g !== gid) return;
         var keep = ST, done;
         ST = STYLES.balans;
         try{ done = oxSlice(job, 30); } finally { ST = keep; }
@@ -753,11 +760,13 @@ function build(){
     boardEl.appendChild(el); pitEls[i] = el;
   }
 }
+/* visual assistance is not available in a tournament */
+function aidLocked(){ return !!(cur && cur.tour) || (camp.done >= 1 && playMode() === 'tour'); }
 function render(hot, cap){
   var i, e, n, d, st, can = !busy && !over && turn === 0;
   hot = hot || []; cap = cap || [];
-  var aid = extras && lvl !== 15, sw = document.getElementById('ex');
-  sw.checked = aid; sw.disabled = lvl === 15;
+  var aid = extras && lvl !== 15 && !aidLocked(), sw = document.getElementById('ex');
+  sw.checked = aid; sw.disabled = lvl === 15 || aidLocked();
   boardEl.classList.toggle('noex', !aid); abSyncPC();
   var thr = can && aid ? threats() : [];
   clearPreview();
@@ -789,7 +798,7 @@ function clearPreview(){
   }
 }
 function preview(i){
-  if(!extras || lvl === 15 || busy || over || turn !== 0 || b[i] === 0) return;
+  if(!extras || lvl === 15 || aidLocked() || busy || over || turn !== 0 || b[i] === 0) return;
   clearPreview();
   var r = applyMove(b, i, 0);
   pitEls[i].classList.add('src');
@@ -956,6 +965,7 @@ function mvJudged(g, mv){ return g.mode === 'pvp' || mv.by === 'human'; }
 function outcomeOf(g, mv){
   var r = g.result, a, b;
   if(!r) return undefined;
+  if(r.timeout !== undefined) return mvSide(mv) === r.timeout ? -1 : 1;
   if(g.mode === 'pvp'){ a = mvSide(mv) ? r.player2 : r.player1; b = mvSide(mv) ? r.player1 : r.player2; }
   else { a = r.human; b = r.computer; }
   return a > b ? 1 : (a < b ? -1 : 0);
@@ -1983,6 +1993,10 @@ DICT = DICT.concat([["Voormalig Manqala-kampioen", "Former Manqala Champion", "A
 DICTFA1 = DICTFA1.concat([["Voormalig Manqala-kampioen", "قهرمان پیشین منقله"], ["Huidige Manqala-kampioen", "قهرمان منقله"], ["Versla Adwoa om Awa uit te dagen.", "برای به چالش کشیدن آوا، آدوا را شکست دهید."], ["Je behoudt de titel.", "عنوان را حفظ کردید."], ["Awa herovert de titel.", "آوا عنوان را پس گرفت."], ["Win het toernooi om je titel tegen Awa te verdedigen.", "تورنمنت را ببرید تا از عنوان خود در برابر آوا دفاع کنید."]]);
 DICT = DICT.concat([["Jij bent de Manqala-kampioen. Awa doet nu mee aan het toernooi.", "You are the Manqala Champion. Awa now plays in the tournament.", "Vous détenez le titre de Manqala. Awa participe désormais au tournoi.", "أنت بطل المنقلة. تشارك آوا الآن في البطولة."], ["Toernooiwinnaar:", "Tournament winner:", "Vainqueur du tournoi :", "الفائز بالبطولة:"]]);
 DICTFA1 = DICTFA1.concat([["Jij bent de Manqala-kampioen. Awa doet nu mee aan het toernooi.", "شما قهرمان منقله هستید. آوا اکنون در تورنمنت بازی می‌کند."], ["Toernooiwinnaar:", "برندهٔ تورنمنت:"]]);
+DICT = DICT.concat([["Versla Awa en voltooi de campagne om Vrij spelen en Toernooi te ontgrendelen.", "Finish the campaign by defeating Awa to unlock Free Play and Tournament.", "Terminez la campagne en battant Awa pour débloquer la partie libre et le tournoi.", "أنهِ الحملة بهزيمة آوا لفتح اللعب الحر والبطولة."]]);
+DICTFA1 = DICTFA1.concat([["Versla Awa en voltooi de campagne om Vrij spelen en Toernooi te ontgrendelen.", "برای باز شدن بازی آزاد و تورنمنت، با شکست دادن آوا کارزار را تمام کنید."]]);
+DICT = DICT.concat([["Bedenktijd", "Thinking time", "Temps de réflexion", "وقت التفكير"], ["Geen klok", "No timer", "Sans chrono", "بدون مؤقت"], ["Snel (20 s, +3 s)", "Fast (20 s, +3 s)", "Rapide (20 s, +3 s)", "سريع (20 ث، +3 ث)"], ["Gemiddeld (30 s, +5 s)", "Medium (30 s, +5 s)", "Moyen (30 s, +5 s)", "متوسط (30 ث، +5 ث)"], ["Langzaam (40 s, +7 s)", "Slow (40 s, +7 s)", "Lent (40 s, +7 s)", "بطيء (40 ث، +7 ث)"], [" heeft geen bedenktijd meer.", " has run out of time.", " n’a plus de temps.", " انتهى وقته."], [" wint op tijd.", " wins on time.", " gagne au temps.", " يفوز بالوقت."]]);
+DICTFA1 = DICTFA1.concat([["Bedenktijd", "زمان فکر کردن"], ["Geen klok", "بدون ساعت"], ["Snel (20 s, +3 s)", "سریع (20 ثانیه، +3)"], ["Gemiddeld (30 s, +5 s)", "متوسط (30 ثانیه، +5)"], ["Langzaam (40 s, +7 s)", "آهسته (40 ثانیه، +7)"], [" heeft geen bedenktijd meer.", " وقتش تمام شد."], [" wint op tijd.", " به خاطر پایان زمان برنده شد."]]);
 function buildTr(){
   var ix = {en: 1, fr: 2, ar: 3}[LANG], keys;
   if(LANG === 'fa'){
@@ -2135,16 +2149,45 @@ function pvRender(hot, cap){
   document.getElementById('pvptsT').textContent = pv.sc[1];
   document.getElementById('pvbarB').style.width = Math.min(100, pv.sc[0] * 100 / 21) + '%';
   document.getElementById('pvbarT').style.width = Math.min(100, pv.sc[1] * 100 / 21) + '%';
+  pvClocks();
   document.getElementById('pvwhoB').textContent = pv.names[0]; document.getElementById('pvwhoT').textContent = pv.names[1];
   document.getElementById('pvwhoB').classList.toggle('act', !pv.over && pv.turn === 0);
   document.getElementById('pvwhoT').classList.toggle('act', !pv.over && pv.turn === 1);
 }
 function pvSay(t){ document.getElementById('pvstatus').textContent = t; }
+/* thinking time: start (and maximum) and the seconds added after each turn */
+var PVTIMES = {fast: [20, 3], medium: [30, 5], slow: [40, 7]};
+function pvLeft(s){
+  var c = pv.clock, running = !pv.busy && !pv.over && pv.turn === s;
+  return Math.max(0, c.left[s] - (running ? Date.now() - c.since : 0));
+}
+function pvClocks(){
+  ['B', 'T'].forEach(function(k, s){
+    var e = document.getElementById('pvclk' + k), ms, sec;
+    e.hidden = !pv.clock; if(!pv.clock) return;
+    ms = pvLeft(s); sec = Math.ceil(ms / 1000);
+    e.textContent = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2);
+    e.classList.toggle('low', sec <= 10);
+  });
+}
+function pvFlag(s){
+  pv.clock.left[s] = 0;
+  pvEnd(pv.names[s] + ' heeft geen bedenktijd meer.', pv.names[s] + ' has run out of time.', s);
+}
+setInterval(function(){
+  if(!pv.clock || pv.over || pv.busy) return;
+  if(pvLeft(pv.turn) <= 0) pvFlag(pv.turn); else pvClocks();
+}, 200);
 function pvNext(){
+  if(pv.clock) pv.clock.since = Date.now();
   pv.busy = false; pvRender();
   pvSay(pv.note + 'Aan de beurt: ' + pv.names[pv.turn] + '. Kies een kuiltje aan jouw kant.'); pv.note = '';
 }
-function pvPlay(i){ if(pv.busy || pv.over || side(i) !== pv.turn || pv.b[i] === 0) return; pvTurn(i, pv.turn); }
+function pvPlay(i){ if(pv.busy || pv.over || side(i) !== pv.turn || pv.b[i] === 0) return;
+  var c = pv.clock, left;
+  if(c){ left = pvLeft(pv.turn); if(left <= 0) return pvFlag(pv.turn); c.left[pv.turn] = Math.min(c.max, left + c.add); }
+  pvTurn(i, pv.turn);
+}
 async function pvTurn(i, s){
   var g = pv.gid, r = applyMove(pv.b, i, s), p, before = pv.b.slice();
   pv.busy = true; pvRender();
@@ -2160,13 +2203,15 @@ async function pvTurn(i, s){
   if(legal(pv.b, pv.turn).length === 0) return pvEnd(pv.names[pv.turn] + ' kan niet meer zetten.', pv.names[pv.turn] + ' can no longer move.');
   pvNext();
 }
-function pvEnd(why, whyEn){
+function pvEnd(why, whyEn, flagged){
   var m = pv.sc[0], a = pv.sc[1], t;
   pv.over = true; pv.busy = true;
-  if(m > a) t = pv.names[0] + ' wint met ' + m + ' tegen ' + a + '.';
+  if(flagged !== undefined) t = pv.names[1 - flagged] + ' wint op tijd.';
+  else if(m > a) t = pv.names[0] + ' wint met ' + m + ' tegen ' + a + '.';
   else if(a > m) t = pv.names[1] + ' wint met ' + a + ' tegen ' + m + '.';
   else t = 'Gelijkspel: ' + m + ' tegen ' + a + '.';
   pv.cur.result = {player1: m, player2: a, reason: whyEn};
+  if(flagged !== undefined) pv.cur.result.timeout = flagged;
   games.push(pv.cur);
   while(games.length > 100){ var di = games.findIndex(function(x){ return !x.fav; }); games.splice(di < 0 ? 0 : di, 1); }
   sv('oware-games', games); logUp();
@@ -2186,7 +2231,9 @@ function pvStart(){
   pv.b = [4,4,4,4,4,4,4,4,4,4,4,4]; pv.sc = [0, 0]; pv.over = false; pv.busy = true;
   if(f === 'r'){ pv.turn = Math.random() < .5 ? 0 : 1; pv.note = 'Loting: ' + n[pv.turn] + ' begint. '; }
   else { pv.turn = +f; pv.note = ''; }
-  pv.cur = {id: Date.now(), mode: 'pvp', players: n.slice(), starts: pv.turn ? 'player2' : 'player1', randomStart: f === 'r', explanation: EXPL_PVP, moves: []};
+  var time = PVTIMES[document.getElementById('pvtime').value];
+  pv.clock = time ? {left: [time[0] * 1000, time[0] * 1000], max: time[0] * 1000, add: time[1] * 1000, since: 0} : null;
+  pv.cur = {timer: document.getElementById('pvtime').value, id: Date.now(), mode: 'pvp', players: n.slice(), starts: pv.turn ? 'player2' : 'player1', randomStart: f === 'r', explanation: EXPL_PVP, moves: []};
   document.getElementById('pvgame').hidden = false;
   pvBuild(); pvRender(); pvNext();
 }
@@ -2196,6 +2243,8 @@ var pvSaved = ld('oware-pvp-names', ['', '']);
 if(Array.isArray(pvSaved)){ document.getElementById('pvn1').value = String(pvSaved[0] || ''); document.getElementById('pvn2').value = String(pvSaved[1] || ''); }
 ['pvn1', 'pvn2'].forEach(function(id){ document.getElementById(id).addEventListener('input', pvCheck); });
 document.getElementById('pvstart').addEventListener('click', pvStart);
+document.getElementById('pvtime').value = PVTIMES[ld('oware-pvp-time', '')] ? ld('oware-pvp-time', '') : '';
+document.getElementById('pvtime').addEventListener('change', function(e){ sv('oware-pvp-time', e.target.value); });
 pvCheck();
 function setSub(k){
   document.getElementById('p-pc').hidden = k !== 'pc'; document.getElementById('p-pvp').hidden = k !== 'pvp';
@@ -2225,7 +2274,7 @@ function syncExplore(){
 }
 function abSyncPC(){ syncExplore();
   ['roster', 'champ'].forEach(function(id){ document.getElementById(id).classList.toggle('ingame', !!cur && !over); }); var on = !!cur && !over; if(abPC) abPC.sync(on); document.getElementById('new').disabled = on; document.getElementById('campon').disabled = on; document.getElementById('cnew').disabled = on; document.getElementById('crst').disabled = on; }
-function abSyncPV(){ syncExplore(); var n = pvNames(); if(abPV) abPV.sync(!pv.over); document.getElementById('pvstart').disabled = !(n[0] && n[1]) || !pv.over; }
+function abSyncPV(){ syncExplore(); var n = pvNames(); if(abPV) abPV.sync(!pv.over); document.getElementById('pvstart').disabled = !(n[0] && n[1]) || !pv.over; document.getElementById('pvtime').disabled = !pv.over; }
 /* aborted games are discarded: not saved, not counted in the record, no analysis */
 abPC.on(function(){
   if(!cur || over) return;
@@ -2359,14 +2408,15 @@ function botMove(i, bd, s, side){
   return new Promise(function(res){
     var keep = [b, sc, lvl, ST], flip = side === 0, done = function(m){ res(flip ? (m + 6) % 12 : m); };
     b = flip ? oxMirror(bd) : bd.slice(); sc = flip ? [s[1], s[0]] : s.slice(); lvl = i;
-    if(i === 15) explorePick(gid, done); else done(aiPick());
+    if(i === 15) explorePick(null, done); else done(aiPick());
     b = keep[0]; sc = keep[1]; lvl = keep[2]; ST = keep[3];
   });
 }
 async function botMatch(a, c){
   var bd = [4,4,4,4,4,4,4,4,4,4,4,4], s = [0, 0], t = Math.random() < .5 ? 0 : 1, n = 0, m, r;
   while(legal(bd, t).length && n++ < 300){
-    await sleep(0);
+    /* leave room for your own game and its animation */
+    await sleep(cur && cur.tour && !over ? 120 : 0);
     m = await botMove(t ? c : a, bd, s, t);
     r = applyMove(bd, m, t); bd = r.b; s[t] += r.pts;
     if(s[t] > 20) break;
@@ -2379,15 +2429,26 @@ async function playBots(){
   var l = live(), k, m;
   for(k = 0; l && k < l.list.length; k++){
     m = l.list[k]; if(m.r || m.a === ME || m.b === ME) continue;
-    sim = P[m.a][0] + ' – ' + P[m.b][0]; drawRoster();
+    sim = P[m.a][0] + ' – ' + P[m.b][0]; simUp();
     while(!m.r){ settle(m, await botMatch(m.a, m.b), l.i); saveT(); }
   }
-  sim = ''; advance(); drawRoster();
+  sim = ''; advance(); simUp();
+}
+/* show which bots are playing, without redrawing the screen in the middle of your game */
+function simUp(){
+  if(!(cur && cur.tour && !over)){ drawRoster(); return; }
+  simLine(document.getElementById('simline'));
+}
+function simLine(d){
+  if(!d) return;
+  d.textContent = '';
+  if(sim) d.append(el('span', '', 'Bots spelen:'), ' ', el('span', '', sim));
 }
 function playMine(){
-  var m = mine(); if(!m || sim || (cur && !over)) return;
+  var m = mine(); if(!m || (cur && !over)) return;
   var f = document.getElementById('first'), old = f.value, at = live().i;
-  lvl = m.a === ME ? m.b : m.a; f.value = 'r'; start(); f.value = old; cur.tour = true; cur.stage = at; drawRoster();
+  lvl = m.a === ME ? m.b : m.a; f.value = 'r'; start(); f.value = old; cur.tour = true; cur.stage = at; drawRoster(); render();
+  playBots();
   document.getElementById('tour').scrollIntoView({block: 'start'});
 }
 function tourResult(me, other, forfeit){
@@ -2438,20 +2499,21 @@ function renderMatch(box){
   var d = el('div', 'mr'), mineFirst = m.a === ME, r = cur.result;
   d.append(player(m.a), el('b', '', r ? (mineFirst ? r.human + ' - ' + r.computer : r.computer + ' - ' + r.human) : '–'), player(m.b, true));
   box.append(d);
+  var line = el('div', 'rules'); line.id = 'simline'; simLine(line); box.append(line);
   if(!over){
     document.getElementById('forfeit').append(confirmBtn('Wedstrijd opgeven (verlies)', function(){ var won = sc.slice(); idle(); tourResult(won[0], won[1], true); drawRoster(); }));
     return;
   }
   if(m.lot){ var n = el('div', 'note'); n.append(el('span', '', 'door loting'), ': ', el('span', '', nm(winner(m)))); box.append(n); }
-  if(sim){ var s = el('div', 'rules'); s.append(el('span', '', 'Bots spelen:'), ' ', el('span', '', sim)); box.append(s); }
-  if(!m.r && at !== 0 && at !== 1 && at !== 2){ again = button('Speel beslissingswedstrijd', playMine); again.disabled = !!sim; box.append(again); }
-  back = button('Terug naar het toernooi', idle); back.disabled = !!sim; box.append(back);
+  if(!m.r && at !== 0 && at !== 1 && at !== 2){ again = button('Speel beslissingswedstrijd', playMine); box.append(again); }
+  back = button('Terug naar het toernooi', idle); box.append(back);
 }
 function renderTour(box){
   var l, i, m;
   box.textContent = '';
   if(!sim) TR = ld('oware-tour', null);
   TH = ld('oware-tour-winners', []);
+  if(TR && !playerIsChampion()) box.append(el('div', 'rules', 'Win het toernooi om Awa uit te dagen voor de titel van Manqala-kampioen.'));
   if(cur && cur.tour && TR){ renderMatch(box); return; }
   /* a tournament saved in the old format (Awa among the players while still champion) cannot be continued */
   if(TR && !TR.open && TR.groups.some(function(g){ return g.indexOf(AWA) >= 0; })) TR = null;
@@ -2483,8 +2545,8 @@ function renderTour(box){
       box.append(el('h3', '', stageName(l.i)));
       l.list.forEach(function(x){ box.append(matchRow(x)); });
       if(sim){ var s = el('div', 'rules'); s.append(el('span', '', 'Bots spelen:'), ' ', el('span', '', sim)); box.append(s); }
-      else if(m) box.append(button(l.i === 'tb' || (m.g && m.g.length) ? 'Speel beslissingswedstrijd' : (l.i === 'title' ? 'Speel de titelmatch' : 'Speel mijn wedstrijd'), playMine));
-      else box.append(button('Speel deze ronde', playBots));
+      if(m) box.append(button(l.i === 'tb' || (m.g && m.g.length) ? 'Speel beslissingswedstrijd' : (l.i === 'title' ? 'Speel de titelmatch' : 'Speel mijn wedstrijd'), playMine));
+      else if(!sim) box.append(button('Speel deze ronde', playBots));
     }
     var ko = TR.rounds.length > 3, groups = fold('groups', 'Groepsfase', !ko);
     TR.groups.forEach(function(g, k){
@@ -2538,8 +2600,12 @@ function modeUp(){
     sec.prepend(bar, box);
   }
   mode = camp.done >= 1 ? playMode() : 'camp';
-  bar.style.display = camp.done >= 1 ? '' : 'none';
-  Array.from(bar.children).forEach(function(x){ x.classList.toggle('off', x.dataset.m !== mode); x.setAttribute('aria-pressed', x.dataset.m === mode); x.disabled = !!sim || (!!cur && !over); });
+  var lock = document.getElementById('lockmsg');
+  if(!lock){ lock = el('div', 'rules', 'Versla Awa en voltooi de campagne om Vrij spelen en Toernooi te ontgrendelen.'); lock.id = 'lockmsg'; bar.after(lock); }
+  lock.style.display = camp.done >= 1 ? 'none' : '';
+  var ex = document.getElementById('ex');
+  ex.checked = extras && lvl !== 15 && !aidLocked(); ex.disabled = lvl === 15 || aidLocked();
+  Array.from(bar.children).forEach(function(x){ x.classList.toggle('off', x.dataset.m !== mode); x.setAttribute('aria-pressed', x.dataset.m === mode); x.disabled = !!sim || (!!cur && !over) || (camp.done < 1 && x.dataset.m !== 'camp'); });
   sec.classList.toggle('tour', mode === 'tour');
   sec.classList.toggle('match', mode === 'tour' && !!cur && !!cur.tour);
   var slot = document.getElementById('forfeit');
@@ -2558,6 +2624,9 @@ var LOOK = [
 function meUp(){
   var f = document.getElementById('meface'), n = document.getElementById('mename'), b = el('button', 'nt', myName());
   f.innerHTML = myFace(); b.type = 'button'; b.title = myName();
+  /* the dotted line is only a hint while the name is still the default */
+  var own = profile().name;
+  if(!own || ['player', 'speler', 'joueur', 'اللاعب', 'بازیکن'].indexOf(own.toLowerCase()) >= 0) b.classList.add('unnamed');
   b.onclick = editName; n.textContent = ''; n.append(b);
 }
 function saveProfile(p){ sv('oware-player', p); meUp(); drawRoster(); }
