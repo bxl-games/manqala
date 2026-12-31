@@ -434,8 +434,9 @@ function face(p){
   if(!f && a === 2) s += '<path d="M21 31C21 47 43 47 43 31C40 41 24 41 21 31Z" fill="' + h + '"/>';
   if(!f && a > 0) s += '<path d="M26 37Q32 33.5 38 37" stroke="' + h + '" stroke-width="2.2" fill="none"/>';
   if(me){
-    if(me.beard === 'short') s += '<path d="M21 31C22 45 42 45 43 31C40 40 24 40 21 31Z" fill="' + h + '"/>';
-    if(me.beard === 'long') s += '<path d="M20.5 30C19 48 27 56 32 56S45 48 43.5 30C40 41 24 41 20.5 30Z" fill="' + h + '"/>';
+    if(me.beard === 'short') s += '<path d="M19.95 31A12.15 14.15 0 0 0 44.05 31C40 40 24 40 19.95 31Z" fill="' + h + '"/>';
+    if(me.beard === 'medium') s += '<path d="M21 30.5C20.5 42 26 46 32 46S43.5 42 43 30.5C40 40.5 24 40.5 21 30.5Z" fill="' + h + '"/>';
+    if(me.beard === 'long') s += '<path d="M20.8 30.5C20 45 27 50.5 32 50.5S44 45 43.2 30.5C40 40.5 24 40.5 20.8 30.5Z" fill="' + h + '"/>';
     if(me.beard !== 'none') s += '<path d="M26 37.4Q32 33 38 37.4" stroke="' + h + '" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
   }
   s += '<path d="M28 39Q32 37.8 36 39Q32 42.2 28 39Z" fill="' + (f && a < 2 ? '#a23a4a' : '#6b2b2b') + '"/>';
@@ -448,14 +449,13 @@ function hairBack(m){
   if(m.len !== 'medium' && m.len !== 'long') return '';
   var end = m.len === 'long' ? 53 : 39, pts = [], y;
   if(!m.curly) return '<path d="M16 ' + end + 'C17 34 14 8 32 8S47 34 48 ' + end + 'Q32 ' + (end + 4) + ' 16 ' + end + 'Z" fill="' + m.hair + '"/>';
-  if(m.len === 'long'){
-    /* round over the head down to the ears, then hanging straight down */
-    for(y = 0; y <= 180; y += 22.5) pts.push([+(32 + 14 * Math.cos(y * Math.PI / 180)).toFixed(1), +(29 - 18 * Math.sin(y * Math.PI / 180)).toFixed(1), 4.6]);
-    for(y = 34; y <= end; y += 4.75) pts.push([18, y, 4.6], [46, y, 4.6]);
-    return '<path d="M18 ' + end + 'V29C18 5 46 5 46 29V' + end + 'Z" fill="' + m.hair + '"/>' + curls(pts, m.hair);
-  }
-  for(y = 18; y <= end; y += 5) pts.push([18, y, 4.6], [46, y, 4.6]);
-  return '<path d="M18 ' + end + 'V20C18 6 46 6 46 20V' + end + 'Z" fill="' + m.hair + '"/>' + curls(pts, m.hair);
+  /* round over the head down to the ears, then hanging straight down */
+  for(y = 0; y <= 180; y += 22.5) pts.push([+(32 + 14 * Math.cos(y * Math.PI / 180)).toFixed(1), +(29 - 18 * Math.sin(y * Math.PI / 180)).toFixed(1), 4.6]);
+  for(y = 34; y <= end; y += 4.75) pts.push([18, y, 4.6], [46, y, 4.6]);
+  /* a curly lower edge, so the hair carries on behind the neck */
+  for(y = 1; y <= 4; y++) pts.push([18 + y * 5.6, end + 3, 4.6]);
+  pts.push([27, end + 1, 5], [37, end + 1, 5]);
+  return '<path d="M18 ' + end + 'V29C18 5 46 5 46 29V' + end + 'Z" fill="' + m.hair + '"/>' + curls(pts, m.hair);
 }
 function hairFront(m){
   if(m.len === 'bald') return '';
@@ -2005,6 +2005,8 @@ DICT = DICT.concat([["Bedenktijd", "Thinking time", "Temps de réflexion", "وق
 DICTFA1 = DICTFA1.concat([["Bedenktijd", "زمان فکر کردن"], ["Geen klok", "بدون ساعت"], ["Snel (20 s, +3 s)", "سریع (20 ثانیه، +3)"], ["Gemiddeld (30 s, +5 s)", "متوسط (30 ثانیه، +5)"], ["Langzaam (40 s, +7 s)", "آهسته (40 ثانیه، +7)"], [" heeft geen bedenktijd meer.", " وقتش تمام شد."], [" wint op tijd.", " به خاطر پایان زمان برنده شد."]]);
 DICT = DICT.concat([["Dit is een oefentoernooi, zonder titelmatch. Awa doet nu mee.", "This is a practice tournament, without a title challenge. Awa now takes part.", "Ceci est un tournoi d’entraînement, sans match pour le titre. Awa y participe désormais.", "هذه بطولة تدريبية، دون منافسة على اللقب. تشارك آوا الآن."]]);
 DICTFA1 = DICTFA1.concat([["Dit is een oefentoernooi, zonder titelmatch. Awa doet nu mee.", "این یک تورنمنت تمرینی است، بدون رقابت بر سر عنوان. آوا اکنون شرکت می‌کند."]]);
+DICT = DICT.concat([["Halflange baard", "Medium beard", "Barbe mi-longue", "لحية متوسطة"]]);
+DICTFA1 = DICTFA1.concat([["Halflange baard", "ریش متوسط"]]);
 function buildTr(){
   var ix = {en: 1, fr: 2, ar: 3}[LANG], keys;
   if(LANG === 'fa'){
@@ -2631,7 +2633,7 @@ var LOOK = [
   ['hair', 'Haarkleur', ['#17100c','#3b2314','#6b4423','#8b3a1e','#d9b45b','#9a9a9a','#dcdcdc']],
   ['len', 'Haarlengte', [['bald','Kaal hoofd'],['short','Kort haar'],['medium','Halflang haar'],['long','Lang haar']]],
   ['curly', 'Haartype', [[false,'Steil haar'],[true,'Krullen']]],
-  ['beard', 'Gezichtsbeharing', [['none','Geen baard'],['short','Korte baard'],['long','Lange baard'],['moustache','Alleen snor']]],
+  ['beard', 'Gezichtsbeharing', [['none','Geen baard'],['short','Korte baard'],['medium','Halflange baard'],['long','Lange baard'],['moustache','Alleen snor']]],
   ['cloth', 'Kleur kleding', ['#e8806a','#7fd1c7','#f2c94c','#a8b8f0','#9fd17f','#d9a0e0']]
 ];
 function meUp(){
