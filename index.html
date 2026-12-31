@@ -448,6 +448,12 @@ function hairBack(m){
   if(m.len !== 'medium' && m.len !== 'long') return '';
   var end = m.len === 'long' ? 53 : 39, pts = [], y;
   if(!m.curly) return '<path d="M16 ' + end + 'C17 34 14 8 32 8S47 34 48 ' + end + 'Q32 ' + (end + 4) + ' 16 ' + end + 'Z" fill="' + m.hair + '"/>';
+  if(m.len === 'long'){
+    /* round over the head down to the ears, then hanging straight down */
+    for(y = 0; y <= 180; y += 22.5) pts.push([+(32 + 14 * Math.cos(y * Math.PI / 180)).toFixed(1), +(29 - 18 * Math.sin(y * Math.PI / 180)).toFixed(1), 4.6]);
+    for(y = 34; y <= end; y += 4.75) pts.push([18, y, 4.6], [46, y, 4.6]);
+    return '<path d="M18 ' + end + 'V29C18 5 46 5 46 29V' + end + 'Z" fill="' + m.hair + '"/>' + curls(pts, m.hair);
+  }
   for(y = 18; y <= end; y += 5) pts.push([18, y, 4.6], [46, y, 4.6]);
   return '<path d="M18 ' + end + 'V20C18 6 46 6 46 20V' + end + 'Z" fill="' + m.hair + '"/>' + curls(pts, m.hair);
 }
@@ -541,7 +547,7 @@ function gameDate(t){
   return new Date(t).toLocaleString(({en: 'en-GB', fr: 'fr-BE', nl: 'nl-BE', ar: 'ar-u-nu-latn', fa: 'fa-AF-u-ca-gregory-nu-latn'})[LANG], o);
 }
 function gameLabel(g){
-  var star = (g.fav ? '★ ' : '') + (g.tour ? '🏆 ' : ''), w, res;
+  var star = g.fav ? '★ ' : '', w, res;
   if(g.mode === 'pvp') return star + '[PvP] ' + g.players[0] + ' vs ' + g.players[1] + ' \u2013 ' + gameDate(g.id) + ' (' + g.result.player1 + '-' + g.result.player2 + ')' + (g.result.timeout === undefined ? '' : ' ⏱ ' + g.players[1 - g.result.timeout]);
   w = g.result.human > g.result.computer ? 1 : (g.result.human < g.result.computer ? -1 : 0);
   res = w > 0 ? 'gewonnen' : (w < 0 ? 'verloren' : 'gelijk');
@@ -2298,7 +2304,12 @@ function playMode(){ return ld('oware-mode', null) === 'tour' ? 'tour' : (campOn
 function nm(i){ return i === ME ? myName() : P[i][0]; }
 function profile(){ var p = ld('oware-player', null); return p && typeof p === 'object' ? p : {name: '', look: null}; }
 function myName(){ return profile().name || {en: 'Player', fr: 'Joueur', nl: 'Speler', ar: 'اللاعب', fa: 'بازیکن'}[LANG] || 'Player'; }
-function myFace(){ var k = profile().look; return k ? face([myName().replace(/[&<>"]/g, ''), 0, 0, k.skin, k.cloth, 0, k]) : MYFACE; }
+function myFace(){
+  var k = profile().look, s = k ? face([myName().replace(/[&<>"]/g, ''), 0, 0, k.skin, k.cloth, 0, k]) : MYFACE;
+  /* the champion wears a crown */
+  if(s && playerIsChampion()) s = s.replace('</svg>', '<g transform="translate(0 ' + (k && k.len === 'bald' ? 3 : 0) + ')"><path d="M24 16L22.5 7L28 11L32 5.5L36 11L41.5 7L40 16Z" fill="#f2c230" stroke="#8a6200" stroke-width="0.9" stroke-linejoin="round"/><circle cx="32" cy="13" r="1.35" fill="#c0392b"/></g></svg>');
+  return s;
+}
 function el(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x !== undefined) e.textContent = x; return e; }
 function button(text, fn, red){ var x = el('button', 'btn', text); x.type = 'button'; if(red) x.style.background = '#d9453d'; x.onclick = fn; return x; }
 function confirmBtn(text, fn){ var x = button(text, function(){ if(x.dataset.arm) return fn(); x.dataset.arm = 1; x.textContent = 'Tik nogmaals om te bevestigen'; }, true); return x; }
@@ -2458,7 +2469,7 @@ function tourResult(me, other, forfeit){
   if(!m) return;
   first = m.a === ME;
   settle(m, [first ? me : other, first ? other : me, w < 0 ? -1 : (first ? w : 1 - w)], l.i); saveT();
-  if(l.i === 'title' && m.r){ TH = ld('oware-tour-winners', []); if(TH[0]){ TH[0].title = winner(m) === ME; sv('oware-tour-winners', TH); } }
+  if(l.i === 'title' && m.r){ TH = ld('oware-tour-winners', []); if(TH[0]){ TH[0].title = winner(m) === ME; sv('oware-tour-winners', TH); meUp(); } }
   setTimeout(playBots, 0);
 }
 var STAGE = ['Groepsronde 1', 'Groepsronde 2', 'Groepsronde 3', 'Kwartfinales', 'Halve finales', 'Grote finale'];
